@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rejestracja - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Register Page - Jersey Theme */
+    .register-page {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f4e917 0%, #e6d900 50%, #d4c700 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .register-page::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('/logo.png') no-repeat center;
+      background-size: 500px;
+      opacity: 0.06;
+    }
+    
+    .register-container {
+      width: 100%;
+      max-width: 500px;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .register-card {
+      background: #fff;
+      border-radius: 25px;
+      padding: 50px 40px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.25);
+      border-top: 6px solid #1a1a1a;
+    }
+    
+    .register-logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .register-logo img {
+      height: 80px;
+      margin-bottom: 15px;
+    }
+    
+    .register-logo h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #1a1a1a;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+    
+    .register-logo p {
+      color: #666;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    
+    .register-title {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 30px;
+      position: relative;
+      padding-bottom: 15px;
+    }
+    
+    .register-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 4px;
+      background: linear-gradient(90deg, #f4e917, #1a1a1a);
+      border-radius: 2px;
+    }
+    
+    .register-form .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+    
+    .register-form .form-group {
+      margin-bottom: 20px;
+    }
+    
+    .register-form .form-group.full-width {
+      grid-column: 1 / -1;
+    }
+    
+    .register-form label {
+      display: block;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .register-form label .optional {
+      color: #999;
+      font-weight: 400;
+      text-transform: none;
+    }
+    
+    .register-form input {
+      width: 100%;
+      padding: 14px 18px;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      font-size: 15px;
+      transition: all 0.3s ease;
+      background: #fafafa;
+    }
+    
+    .register-form input:focus {
+      outline: none;
+      border-color: #f4e917;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(244, 233, 23, 0.2);
+    }
+    
+    .register-form input::placeholder {
+      color: #999;
+    }
+    
+    .register-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      color: #f4e917;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+      margin-top: 10px;
+    }
+    
+    .register-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.4);
+    }
+    
+    .register-btn:active {
+      transform: translateY(-1px);
+    }
+    
+    .register-footer {
+      text-align: center;
+      margin-top: 25px;
+      padding-top: 25px;
+      border-top: 1px solid #eee;
+    }
+    
+    .register-footer p {
+      color: #666;
+      font-size: 15px;
+      margin: 0;
+    }
+    
+    .register-footer a {
+      color: #1a1a1a;
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 2px solid #f4e917;
+      transition: all 0.3s ease;
+    }
+    
+    .register-footer a:hover {
+      background: #f4e917;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    
+    .alert {
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
+    
+    .alert-error {
+      background: #fee;
+      color: #c33;
+      border-left: 4px solid #c33;
+    }
+    
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #1a1a1a;
+      text-decoration: none;
+      font-weight: 600;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+    }
+    
+    .back-link:hover {
+      color: #333;
+      transform: translateX(-5px);
+    }
+    
+    @media (max-width: 480px) {
+      .register-form .form-row {
+        grid-template-columns: 1fr;
+      }
+      
+      .register-card {
+        padding: 35px 25px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="register-page">
+    <div class="register-container">
+      <a href="/" class="back-link">← Powrót do strony głównej</a>
+      
+      <div class="register-card">
+        <div class="register-logo">
+          <img src="/logo.png" alt="GSL Logo">
+          <h1>GSL</h1>
+          <p>Gorzowska Squash Liga</p>
+        </div>
+        
+        <h2 class="register-title">Rejestracja</h2>
+        
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="alert alert-error"><%= error %></div>
+        <% } %>
+
+        <form action="/register" method="POST" class="register-form">
+          <div class="form-row">
+            <div class="form-group">
+              <label>Imię *</label>
+              <input type="text" name="name" required placeholder="Twoje imię">
+            </div>
+            <div class="form-group">
+              <label>Nazwisko *</label>
+              <input type="text" name="surname" required placeholder="Twoje nazwisko">
+            </div>
+          </div>
+          
+          <div class="form-group full-width">
+            <label>Email *</label>
+            <input type="email" name="email" required placeholder="Twój email">
+          </div>
+          
+          <div class="form-group full-width">
+            <label>Hasło *</label>
+            <input type="password" name="password" required minlength="6" placeholder="Minimum 6 znaków">
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label>Pseudonim <span class="optional">(opcjonalne)</span></label>
+              <input type="text" name="nickname" placeholder="Twój pseudonim">
+            </div>
+            <div class="form-group">
+              <label>Telefon <span class="optional">(opcjonalne)</span></label>
+              <input type="tel" name="phone" placeholder="Do powiadomień">
+            </div>
+          </div>
+          
+          <button type="submit" class="register-btn">Zarejestruj się</button>
+        </form>
+
+        <div class="register-footer">
+          <p>Masz już konto? <a href="/login">Zaloguj się</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

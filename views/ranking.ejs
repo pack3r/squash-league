@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ranking - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <%- include('partials/header', { page: 'ranking' }) %>
+  <main>
+    <div class="container">
+      <div class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+          <h2>Ranking sezonu</h2>
+          <% if (season) { %><span class="badge"><%= season.name %></span><% } %>
+        </div>
+        <% if (season && players && players.length > 0) { %>
+          <table>
+            <thead><tr><th style="width: 60px;">#</th><th>Zawodnik</th><th>Mecze</th><th>Wygrane</th><th>Przegrane</th><th>Sety +/-</th><th>Skuteczność</th></tr></thead>
+            <tbody>
+              <% players.forEach((p, i) => { %>
+                <tr>
+                  <td style="font-weight: 400; color: #aaa;"><%= i + 1 %></td>
+                  <td><strong><%= p.nickname || p.name + ' ' + p.surname %></strong><% if (p.nickname) { %><br><small style="color: #aaa;"><%= p.name %> <%= p.surname %></small><% } %></td>
+                  <td><%= p.matches_played || 0 %></td>
+                  <td style="color: #16a34a; font-weight: 400;"><%= p.wins || 0 %></td>
+                  <td style="color: #e74c3c; font-weight: 400;"><%= p.losses || 0 %></td>
+                  <td><%= (p.sets_won || 0) - (p.sets_lost || 0) %></td>
+                  <td><span class="badge" style="background: <%= p.win_percentage >= 70 ? '#16a34a' : p.win_percentage >= 50 ? '#f4e917' : '#e74c3c' %>; color: <%= p.win_percentage >= 50 ? '#1a1a1a' : '#fff' %>;"><%= p.win_percentage || 0 %>%</span></td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } else { %>
+          <div class="empty-state">
+            <% if (season) { %><p>Brak zawodników w tym sezonie.</p><% } else { %><p>Brak aktywnego sezonu.</p><% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+  <%- include('partials/footer') %>
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Dashboard - Subtle Jersey Theme */
+    .dashboard-container {
+      display: flex;
+      min-height: calc(100vh - 50px);
+      background: linear-gradient(135deg, #faf9f0 0%, #f5f4e8 100%);
+    }
+    
+    .dashboard-main {
+      flex: 1;
+      padding: 25px 30px;
+    }
+    
+    /* Dashboard Section */
+    .dashboard-section {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      overflow: hidden;
+      border: 1px solid #eee;
+    }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, #f4e917 0%, #e8dc15 100%);
+      border-bottom: 2px solid #1a1a1a;
+    }
+    
+    .section-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a1a;
+      letter-spacing: 0.5px;
+    }
+    
+    .section-header .btn-primary {
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 500;
+      background: #1a1a1a;
+      color: #f4e917;
+      border: none;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    
+    .section-header .btn-primary:hover {
+      background: #333;
+      transform: translateY(-1px);
+    }
+    
+    /* Matches List */
+    .matches-list {
+      padding: 0;
+    }
+    
+    .match-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 24px;
+      border-bottom: 1px solid #f0f0f0;
+      transition: background 0.15s ease;
+    }
+    
+    .match-list-item:last-child {
+      border-bottom: none;
+    }
+    
+    .match-list-item:hover {
+      background: #fafafa;
+    }
+    
+    .match-list-item.match-win {
+      border-left: 4px solid #4CAF50;
+    }
+    
+    .match-list-item.match-loss {
+      border-left: 4px solid #f44336;
+    }
+    
+    .match-info {
+      flex: 1;
+    }
+    
+    .match-players-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 15px;
+      font-weight: 500;
+      color: #333;
+      margin-bottom: 6px;
+    }
+    
+    .match-players-row .vs {
+      color: #999;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .match-players-row .player2 {
+      color: #666;
+    }
+    
+    .pending-indicator {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      background: #f4e917;
+      color: #1a1a1a;
+      font-size: 11px;
+      font-weight: 700;
+      border-radius: 50%;
+      margin-left: 4px;
+    }
+    
+    .match-meta {
+      display: flex;
+      gap: 12px;
+      font-size: 12px;
+      color: #888;
+    }
+    
+    .match-status {
+      padding: 3px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .match-status.status-open {
+      background: #e3f2fd;
+      color: #1976d2;
+    }
+    
+    .match-status.status-pending {
+      background: #fff3e0;
+      color: #f57c00;
+    }
+    
+    .match-status.status-completed {
+      background: #e8f5e9;
+      color: #388e3c;
+    }
+    
+    .match-status.status-cancelled {
+      background: #ffebee;
+      color: #d32f2f;
+    }
+    
+    .match-result {
+      text-align: center;
+      margin: 0 20px;
+      min-width: 60px;
+    }
+    
+    .match-result .score {
+      font-size: 22px;
+      font-weight: 700;
+      color: #333;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+    }
+    
+    .match-result .score-win {
+      color: #4CAF50;
+    }
+    
+    .match-result .score-loss {
+      color: #f44336;
+    }
+    
+    .match-result .score-pending {
+      color: #ccc;
+    }
+    
+    .match-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .match-actions .btn {
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      border-radius: 5px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    
+    .match-actions .btn-default {
+      background: #f5f5f5;
+      color: #555;
+      border: 1px solid #ddd;
+    }
+    
+    .match-actions .btn-default:hover {
+      background: #eee;
+    }
+    
+    .match-actions .btn-secondary {
+      background: transparent;
+      color: #666;
+      border: 1px solid #ccc;
+    }
+    
+    .match-actions .btn-secondary:hover {
+      background: #f5f5f5;
+    }
+    
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 50px 30px;
+      color: #888;
+    }
+    
+    .empty-state svg {
+      stroke: #ccc;
+      margin-bottom: 15px;
+    }
+    
+    .empty-state p {
+      font-size: 14px;
+      margin-bottom: 15px;
+    }
+    
+    .empty-state .btn-primary {
+      display: inline-block;
+      padding: 10px 20px;
+      font-size: 13px;
+      font-weight: 500;
+      background: #1a1a1a;
+      color: #f4e917;
+      border: none;
+      border-radius: 6px;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+    
+    .empty-state .btn-primary:hover {
+      background: #333;
+    }
+    
+    /* Footer */
+    footer {
+      background: #cec94e;
+      color: #1a1a1a;
+      text-align: center;
+      padding: 12px;
+      font-size: 12px;
+      margin-left: 220px;
+    }
+    
+    footer p {
+      margin: 0;
+    }
+    
+    @media (max-width: 768px) {
+      .dashboard-main {
+        margin-left: 0;
+        padding: 15px;
+      }
+      
+      footer {
+        margin-left: 0;
+      }
+      
+      .section-header {
+        flex-direction: column;
+        gap: 10px;
+        text-align: center;
+      }
+      
+      .match-list-item {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 14px 18px;
+      }
+      
+      .match-result {
+        margin: 0;
+        order: -1;
+        width: 100%;
+        text-align: center;
+      }
+      
+      .match-actions {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', { page: 'dashboard' }) %>
+
+  <div class="dashboard-container">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <%- include('partials/sidebar', { user, season, page }) %>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="dashboard-main">
+      <% if (season) { %>
+        <div class="dashboard-section">
+          <div class="section-header">
+            <h2>Moje mecze</h2>
+            <a href="/matches/new" class="btn-primary">+ Utwórz mecz</a>
+          </div>
+          
+          <% if (myMatches && myMatches.length > 0) { %>
+            <div class="matches-list">
+              <% myMatches.forEach(m => { 
+                const isP1 = user.id === m.player1_id;
+                const userWon = m.status === 'completed' && m.player1_sets !== null && (
+                  (isP1 && m.player1_sets > m.player2_sets) || 
+                  (!isP1 && m.player2_sets > m.player1_sets)
+                );
+                const userLost = m.status === 'completed' && m.player1_sets !== null && (
+                  (isP1 && m.player1_sets < m.player2_sets) || 
+                  (!isP1 && m.player2_sets < m.player1_sets)
+                );
+                const player1Name = isP1 
+                  ? (m.player1_nickname || m.p1_name + ' ' + m.p1_surname)
+                  : (m.player2_nickname || m.p2_name + ' ' + m.p2_surname);
+                const player2Name = isP1 
+                  ? (m.player2_nickname || (m.p2_name ? m.p2_name + ' ' + m.p2_surname : '?'))
+                  : (m.player1_nickname || m.p1_name + ' ' + m.p1_surname);
+                const opponentNotConfirmed = m.status === 'pending' && (
+                  (isP1 && m.player2_id) || 
+                  (!isP1 && m.player1_confirmed === 0)
+                );
+                const mySets = isP1 ? m.player1_sets : m.player2_sets;
+                const opponentSets = isP1 ? m.player2_sets : m.player1_sets;
+              %>
+                <div class="match-list-item <%= userWon ? 'match-win' : (userLost ? 'match-loss' : '') %>">
+                  <div class="match-info">
+                    <div class="match-players-row">
+                      <span class="player1"><%= player1Name %></span>
+                      <span class="vs">vs</span>
+                      <span class="player2"><%= player2Name %><% if (opponentNotConfirmed) { %> <span class="pending-indicator" title="Oczekuje potwierdzenia">?</span><% } %></span>
+                    </div>
+                    <div class="match-meta">
+                      <span class="match-status status-<%= m.status %>"><%= m.status === 'open' ? 'Otwarty' : m.status === 'pending' ? 'Oczekujący' : m.status === 'completed' ? 'Zakończony' : 'Anulowany' %></span>
+                      <span class="match-date"><%= new Date(m.created_at).toLocaleDateString('pl-PL') %></span>
+                    </div>
+                  </div>
+                  <div class="match-result">
+                    <% if (m.status === 'completed' && mySets !== null) { %>
+                      <span class="score <%= userWon ? 'score-win' : (userLost ? 'score-loss' : '') %>"><%= mySets %>:<%= opponentSets %></span>
+                    <% } else { %>
+                      <span class="score score-pending">-:-</span>
+                    <% } %>
+                  </div>
+                  <div class="match-actions">
+                    <a href="/matches/<%= m.id %>" class="btn btn-default">Szczegóły</a>
+                    <% if (user.is_admin) { %>
+                      <a href="/admin/matches/<%= m.id %>/edit" class="btn btn-secondary">Edytuj</a>
+                    <% } %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          <% } else { %>
+            <div class="empty-state">
+              <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="16"></line>
+                <line x1="8" y1="12" x2="16" y2="12"></line>
+              </svg>
+              <p>Nie masz jeszcze żadnych meczów</p>
+              <a href="/matches/new" class="btn-primary">Utwórz pierwszy mecz</a>
+            </div>
+          <% } %>
+        </div>
+      <% } else { %>
+        <div class="dashboard-section">
+          <div class="empty-state">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="16"></line>
+              <line x1="8" y1="12" x2="16" y2="12"></line>
+            </svg>
+            <p>Brak aktywnego sezonu</p>
+            <p style="color: #999; font-size: 13px; margin-top: 5px;">Skontaktuj się z administratorem, aby uruchomił nowy sezon</p>
+          </div>
+        </div>
+      <% } %>
+    </main>
+  </div>
+
+  <%- include('partials/footer') %>
+</body>
+</html>

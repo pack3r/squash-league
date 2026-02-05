@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terminarz - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .dashboard-container {
+      display: flex;
+      min-height: calc(100vh - 50px);
+      background: linear-gradient(135deg, #faf9f0 0%, #f5f4e8 100%);
+    }
+    
+    .dashboard-main {
+      flex: 1;
+      padding: 25px 30px;
+    }
+    
+    .calendar-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 30px;
+      background: #fff;
+      padding: 20px 30px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+    }
+    
+    .calendar-title {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0;
+    }
+    
+    .calendar-nav {
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+    
+    .nav-btn {
+      padding: 10px 20px;
+      background: #f4e917;
+      color: #1a1a1a;
+      border: 2px solid #1a1a1a;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .nav-btn:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+    }
+    
+    .calendar-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 15px;
+      margin-bottom: 30px;
+    }
+    
+    .calendar-day-header {
+      text-align: center;
+      font-weight: 700;
+      font-size: 14px;
+      color: #666;
+      padding: 10px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .calendar-day {
+      background: #fff;
+      border-radius: 12px;
+      padding: 15px;
+      min-height: 120px;
+      border: 2px solid #eee;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+    
+    .calendar-day:hover {
+      border-color: #f4e917;
+      transform: translateY(-3px);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+    }
+    
+    .calendar-day.today {
+      border-color: #1a1a1a;
+      background: linear-gradient(135deg, #f4e917 0%, #e8dc15 100%);
+      transform: scale(1.05);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .calendar-day.other-month {
+      opacity: 0.4;
+      pointer-events: none;
+    }
+    
+    .day-number {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 10px;
+    }
+    
+    .day-matches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    
+    .match-indicator {
+      width: 24px;
+      height: 24px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: #28a745;
+    }
+    
+    .match-indicator.ranking {
+      background: #6f42c1;
+    }
+    
+    .match-details-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    .match-details-modal.active {
+      display: flex;
+    }
+    
+    .modal-content {
+      background: #fff;
+      border-radius: 15px;
+      padding: 30px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    }
+    
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 25px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #f4e917;
+    }
+    
+    .modal-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0;
+    }
+    
+    .modal-close {
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    
+    .modal-close:hover {
+      background: #c82333;
+      transform: rotate(90deg);
+    }
+    
+    .match-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    
+    .match-item {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 10px;
+      border-left: 5px solid #6f42c1;
+      transition: all 0.2s ease;
+    }
+    
+    .match-item.friendly {
+      border-left-color: #28a745;
+    }
+    
+    .match-item:hover {
+      background: #e9ecef;
+    }
+    
+    .match-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    
+    .match-time {
+      font-size: 16px;
+      font-weight: 700;
+      color: #1a1a1a;
+      min-width: 55px;
+      flex-shrink: 0;
+    }
+    
+    .match-players {
+      font-size: 15px;
+      color: #333;
+      flex: 1;
+      min-width: 0;
+      font-weight: 500;
+    }
+    
+    .match-info {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-shrink: 0;
+      margin-top: 8px;
+    }
+    
+    .match-type {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .match-type.friendly {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .match-type.ranking {
+      background: #e2d9f3;
+      color: #4a148c;
+    }
+    
+    .match-status {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      margin-left: 8px;
+    }
+    
+    .match-status.open {
+      background: #fff3cd;
+      color: #856404;
+    }
+    
+    .match-status.confirmed {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .btn-view {
+      padding: 5px 12px;
+      background: #f4e917;
+      color: #1a1a1a;
+      border: 2px solid #1a1a1a;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 12px;
+      text-decoration: none;
+      display: inline-block;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    
+    .btn-view:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+    }
+    
+    .empty-day {
+      text-align: center;
+      color: #999;
+      font-style: italic;
+      padding: 20px;
+    }
+    
+    .legend {
+      background: #fff;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      align-items: center;
+    }
+    
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    
+    .legend-color {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+    
+    @media (max-width: 768px) {
+      .dashboard-main {
+        padding: 15px;
+      }
+      
+      .calendar-header {
+        flex-direction: column;
+        gap: 15px;
+        padding: 15px;
+      }
+      
+      .calendar-title {
+        font-size: 20px;
+        text-align: center;
+      }
+      
+      .calendar-nav {
+        width: 100%;
+        justify-content: space-between;
+      }
+      
+      .nav-btn {
+        padding: 8px 12px;
+        font-size: 12px;
+      }
+      
+      .calendar-grid {
+        grid-template-columns: repeat(7, 1fr);
+        gap: 5px;
+      }
+      
+      .calendar-day-header {
+        font-size: 10px;
+        padding: 5px;
+      }
+      
+      .calendar-day {
+        padding: 5px;
+        min-height: 60px;
+        border-radius: 8px;
+      }
+      
+      .calendar-day.today {
+        transform: scale(1.02);
+      }
+      
+      .day-number {
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+      
+      .match-indicator {
+        width: 20px;
+        height: 20px;
+        font-size: 10px;
+      }
+      
+      .legend {
+        flex-direction: column;
+        gap: 10px;
+        padding: 15px;
+      }
+      
+      .legend-item {
+        font-size: 12px;
+      }
+      
+      .modal-content {
+        padding: 20px;
+        max-height: 90vh;
+      }
+      
+      .modal-title {
+        font-size: 18px;
+      }
+      
+      .match-item {
+        padding: 12px;
+      }
+      
+      .match-time {
+        font-size: 14px;
+        min-width: 50px;
+      }
+      
+      .match-players {
+        font-size: 13px;
+      }
+      
+      .match-type, .match-status {
+        font-size: 11px;
+        padding: 4px 8px;
+      }
+      
+      .btn-view {
+        padding: 5px 10px;
+        font-size: 11px;
+      }
+    }
+    
+    @media (max-width: 480px) {
+      .calendar-day {
+        padding: 3px;
+        min-height: 50px;
+      }
+      
+      .day-number {
+        font-size: 10px;
+      }
+      
+      .match-indicator {
+        width: 5px;
+        height: 5px;
+      }
+      
+      .nav-btn {
+        padding: 6px 8px;
+        font-size: 10px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header') %>
+  
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <%- include('partials/sidebar', { user, season, page: 'calendar' }) %>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="calendar-header">
+        <h1 class="calendar-title">
+          <%= ['Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec', 'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'][month - 1] %> <%= year %>
+        </h1>
+        <div class="calendar-nav">
+          <button class="nav-btn" onclick="changeMonth(-1)">← Poprzedni</button>
+          <button class="nav-btn" onclick="changeMonth(0)">Dzisiaj</button>
+          <button class="nav-btn" onclick="changeMonth(1)">Następny →</button>
+        </div>
+      </div>
+
+      <div class="calendar-grid">
+        <!-- Day headers -->
+        <div class="calendar-day-header">Pon</div>
+        <div class="calendar-day-header">Wt</div>
+        <div class="calendar-day-header">Śr</div>
+        <div class="calendar-day-header">Czw</div>
+        <div class="calendar-day-header">Pt</div>
+        <div class="calendar-day-header">Sob</div>
+        <div class="calendar-day-header">Nie</div>
+        
+        <%
+          // Calculate calendar days
+          const firstDay = new Date(year, month - 1, 1);
+          const lastDay = new Date(year, month, 0);
+          const daysInMonth = lastDay.getDate();
+          const startDayOfWeek = firstDay.getDay() === 0 ? 6 : firstDay.getDay() - 1; // Monday = 0
+          
+          const today = new Date();
+          const isCurrentMonth = today.getFullYear() === year && today.getMonth() === month - 1;
+          const todayDate = today.getDate();
+          
+          // Group matches by date
+          const matchesByDate = {};
+          matches.forEach(match => {
+            const matchDate = new Date(match.confirmed_datetime || match.proposed_datetime);
+            const dateKey = `${matchDate.getFullYear()}-${matchDate.getMonth() + 1}-${matchDate.getDate()}`;
+            if (!matchesByDate[dateKey]) {
+              matchesByDate[dateKey] = [];
+            }
+            matchesByDate[dateKey].push(match);
+          });
+          
+          // Previous month days
+          const prevMonthLastDay = new Date(year, month - 1, 0).getDate();
+          for (let i = startDayOfWeek - 1; i >= 0; i--) {
+            const day = prevMonthLastDay - i;
+        %>
+            <div class="calendar-day other-month">
+              <div class="day-number"><%= day %></div>
+            </div>
+        <%
+          }
+          
+          // Current month days
+          for (let day = 1; day <= daysInMonth; day++) {
+            const dateKey = `${year}-${month}-${day}`;
+            const dayMatches = matchesByDate[dateKey] || [];
+            const isToday = isCurrentMonth && day === todayDate;
+        %>
+            <div class="calendar-day <%= isToday ? 'today' : '' %>" onclick="showDayMatches('<%= dateKey %>', <%= day %>, <%= month %>, <%= year %>)">
+              <div class="day-number"><%= day %></div>
+              <div class="day-matches">
+                <% dayMatches.forEach(match => { 
+                  const indicatorClass = match.is_ranking ? 'ranking' : 'friendly';
+                  let indicatorContent = '';
+                  if (!match.is_ranking && match.status === 'open') {
+                    const playersJoined = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
+                    const opponentsNeeded = (match.max_players || 2) - playersJoined;
+                    if (opponentsNeeded > 0) indicatorContent = opponentsNeeded;
+                  }
+                %>
+                  <span class="match-indicator <%= indicatorClass %>"><%= indicatorContent %></span>
+                <% }) %>
+              </div>
+            </div>
+        <%
+          }
+          
+          // Next month days to fill the grid
+          const totalCells = startDayOfWeek + daysInMonth;
+          const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+          for (let day = 1; day <= remainingCells; day++) {
+        %>
+            <div class="calendar-day other-month">
+              <div class="day-number"><%= day %></div>
+            </div>
+        <%
+          }
+        %>
+      </div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-color" style="background: #28a745;"></div>
+          <span>Mecz towarzyski</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background: #6f42c1;"></div>
+          <span>Mecz rankingowy</span>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Match Details Modal -->
+  <div id="matchModal" class="match-details-modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title" id="modalTitle">Mecze</h2>
+        <button class="modal-close" onclick="closeModal()">×</button>
+      </div>
+      <div id="modalBody" class="match-list">
+        <!-- Matches will be inserted here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const matchesData = <%- JSON.stringify(matches) %>;
+    
+    function changeMonth(direction) {
+      const currentMonth = <%= month %>;
+      const currentYear = <%= year %>;
+      
+      let newMonth, newYear;
+      
+      if (direction === 0) {
+        // Today
+        const today = new Date();
+        newMonth = today.getMonth() + 1;
+        newYear = today.getFullYear();
+      } else {
+        newMonth = currentMonth + direction;
+        newYear = currentYear;
+        
+        if (newMonth > 12) {
+          newMonth = 1;
+          newYear++;
+        } else if (newMonth < 1) {
+          newMonth = 12;
+          newYear--;
+        }
+      }
+      
+      window.location.href = `/calendar?year=${newYear}&month=${newMonth}`;
+    }
+    
+    function showDayMatches(dateKey, day, month, year) {
+      const dayMatches = matchesData.filter(match => {
+        const matchDate = new Date(match.confirmed_datetime || match.proposed_datetime);
+        const matchKey = `${matchDate.getFullYear()}-${matchDate.getMonth() + 1}-${matchDate.getDate()}`;
+        return matchKey === dateKey;
+      });
+      
+      if (dayMatches.length === 0) {
+        return; // Don't open modal if no matches
+      }
+      
+      // Sort matches by time
+      dayMatches.sort((a, b) => {
+        const timeA = new Date(a.confirmed_datetime || a.proposed_datetime);
+        const timeB = new Date(b.confirmed_datetime || b.proposed_datetime);
+        return timeA - timeB;
+      });
+      
+      const monthNames = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 
+                          'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
+      document.getElementById('modalTitle').textContent = `Mecze - ${day} ${monthNames[month - 1]} ${year}`;
+      
+      const modalBody = document.getElementById('modalBody');
+      modalBody.innerHTML = '';
+      
+      if (dayMatches.length === 0) {
+        modalBody.innerHTML = '<div class="empty-day">Brak meczów w tym dniu</div>';
+      } else {
+        dayMatches.forEach(match => {
+          const matchDate = new Date(match.confirmed_datetime || match.proposed_datetime);
+          const hours = matchDate.getHours().toString().padStart(2, '0');
+          const minutes = matchDate.getMinutes().toString().padStart(2, '0');
+          
+          let timeDisplay = `${hours}:${minutes}`;
+          if (!match.is_ranking && match.duration_hours) {
+            const endDate = new Date(matchDate.getTime() + match.duration_hours * 60 * 60 * 1000);
+            const endHours = endDate.getHours().toString().padStart(2, '0');
+            const endMinutes = endDate.getMinutes().toString().padStart(2, '0');
+            timeDisplay = `${hours}:${minutes}-${endHours}:${endMinutes}`;
+          }
+          
+          const player1 = match.p1_nickname || `${match.p1_name} ${match.p1_surname}`;
+          const player2 = match.p2_nickname || (match.p2_name ? `${match.p2_name} ${match.p2_surname}` : 'Oczekuje na przeciwnika');
+          
+          const matchType = match.is_ranking ? 'ranking' : 'friendly';
+          const matchTypeText = match.is_ranking ? 'Rankingowy' : 'Towarzyski';
+          const separator = match.is_ranking ? 'vs' : '+';
+          
+          const statusText = match.status === 'open' ? 'Otwarty' :
+                            match.status === 'confirmed' ? 'Potwierdzony' :
+                            match.status;
+          
+          let opponentsInfo = '';
+          if (!match.is_ranking && match.status === 'open') {
+            const playersJoined = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
+            const opponentsNeeded = (match.max_players || 2) - playersJoined;
+            opponentsInfo = opponentsNeeded > 0 ? `<span style="background:#28a745;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:8px;">+${opponentsNeeded}</span>` : `<span style="background:#2e7d32;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:8px;">✓</span>`;
+          }
+          
+          const matchHtml = `
+            <div class="match-item ${matchType}">
+              <div class="match-row">
+                <div class="match-time">${timeDisplay}</div>
+                <div class="match-players">${player1} ${separator} ${player2}${opponentsInfo}</div>
+              </div>
+              <div class="match-info">
+                <span class="match-type ${matchType}">${matchTypeText}</span>
+                <span class="match-status ${match.status}">${statusText}</span>
+                <a href="/matches/${match.id}" class="btn-view">Szczegóły</a>
+              </div>
+            </div>
+          `;
+          
+          modalBody.innerHTML += matchHtml;
+        });
+      }
+      
+      document.getElementById('matchModal').classList.add('active');
+    }
+    
+    function closeModal() {
+      document.getElementById('matchModal').classList.remove('active');
+    }
+    
+    // Close modal on outside click
+    document.getElementById('matchModal').addEventListener('click', function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    });
+  </script>
+</body>
+</html>

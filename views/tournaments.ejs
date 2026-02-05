@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Turnieje - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <%- include('partials/header', { page: 'tournaments' }) %>
+  <main>
+    <div class="container">
+      <div class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+          <h2>Turnieje</h2>
+          <% if (user && user.is_admin) { %>
+            <a href="/admin/tournaments/new" class="btn btn-primary">+ Nowy turniej</a>
+          <% } %>
+        </div>
+        
+        <% if (tournaments && tournaments.length > 0) { %>
+          <div class="tournaments-grid">
+            <% tournaments.forEach(t => { %>
+              <div class="tournament-card">
+                <div class="tournament-header">
+                  <h3><%= t.name %></h3>
+                  <span class="badge"><%= t.tournament_type === 'single_elimination' ? 'Pojedyncza eliminacja' : t.tournament_type %></span>
+                </div>
+                <% if (t.description) { %>
+                  <p class="tournament-description"><%= t.description %></p>
+                <% } %>
+                <div class="tournament-info">
+                  <div class="info-item">
+                    <span class="info-label">Data rozpoczęcia:</span>
+                    <span class="info-value"><%= t.start_date ? new Date(t.start_date).toLocaleDateString('pl-PL') : 'Nieokreślona' %></span>
+                  </div>
+                  <div class="info-item">
+                    <span class="info-label">Uczestnicy:</span>
+                    <span class="info-value"><%= t.participant_count %><%= t.max_participants ? ' / ' + t.max_participants : '' %></span>
+                  </div>
+                  <% if (t.registration_deadline) { %>
+                    <div class="info-item">
+                      <span class="info-label">Rejestracja do:</span>
+                      <span class="info-value <%= new Date(t.registration_deadline) < new Date() ? 'text-danger' : '' %>">
+                        <%= new Date(t.registration_deadline).toLocaleDateString('pl-PL') %>
+                      </span>
+                    </div>
+                  <% } %>
+                </div>
+                <div class="tournament-actions">
+                  <a href="/tournaments/<%= t.id %>" class="btn btn-secondary">Szczegóły</a>
+                </div>
+              </div>
+            <% }) %>
+          </div>
+        <% } else { %>
+          <div class="empty-state">
+            <p>Brak aktywnych turniejów.</p>
+            <% if (user && user.is_admin) { %>
+              <a href="/admin/tournaments/new" class="btn btn-primary">Utwórz pierwszy turniej</a>
+            <% } %>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+  <%- include('partials/footer') %>
+  
+  <style>
+    .tournaments-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+      gap: 25px;
+    }
+    
+    .tournament-card {
+      background: #fff;
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+      border-top: 4px solid #f4e917;
+    }
+    
+    .tournament-card:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.12);
+    }
+    
+    .tournament-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 15px;
+    }
+    
+    .tournament-header h3 {
+      margin: 0;
+      font-size: 20px;
+      color: #1a1a1a;
+      font-weight: 700;
+    }
+    
+    .tournament-description {
+      color: #666;
+      margin-bottom: 20px;
+      line-height: 1.6;
+    }
+    
+    .tournament-info {
+      margin-bottom: 20px;
+    }
+    
+    .info-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .info-item:last-child {
+      border-bottom: none;
+    }
+    
+    .info-label {
+      color: #666;
+      font-size: 14px;
+    }
+    
+    .info-value {
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    
+    .text-danger {
+      color: #e74c3c !important;
+    }
+    
+    .tournament-actions {
+      display: flex;
+      gap: 10px;
+    }
+    
+    .tournament-actions .btn {
+      flex: 1;
+      text-align: center;
+    }
+    
+    @media (max-width: 768px) {
+      .tournaments-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</body>
+</html>

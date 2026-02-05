@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ligi - GSL Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="container">
+      <a href="/" class="logo">GSL <span>Squash Liga</span></a>
+       <ul>
+        <li><a href="/">Strona główna</a></li>
+        <li><a href="/ranking">Ranking</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/admin/leagues" style="color: #667eea; font-weight: 400;">Ligi</a></li>
+        <li><a href="/logout">Wyloguj</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <%- include('partials/sidebar', { user, season, page: 'admin-leagues' }) %>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Zarządzanie ligami</h2>
+        </div>
+        
+        <div class="card" style="margin-bottom: 25px;">
+          <h3 style="margin-bottom: 20px; font-weight: 400;">Utwórz nową ligę</h3>
+          <form action="/admin/leagues" method="POST">
+            <div class="form-group">
+              <label>Nazwa ligi</label>
+              <input type="text" name="name" placeholder="np. Liga mężczyzn, Liga kobiet, Liga juniorów" required>
+            </div>
+            <div class="form-group">
+              <label>Opis (opcjonalnie)</label>
+              <textarea name="description" rows="3" placeholder="Krótki opis ligi..."></textarea>
+            </div>
+            <button type="submit" class="primary">Utwórz ligę</button>
+          </form>
+        </div>
+        
+        <% if (leagues && leagues.length > 0) { %>
+          <table>
+            <thead>
+              <tr>
+                <th>Nazwa</th>
+                <th>Opis</th>
+                <th>Status</th>
+                <th>Data utworzenia</th>
+                <th>Akcje</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% leagues.forEach(l => { %>
+                <tr>
+                  <td><strong><%= l.name %></strong></td>
+                  <td><%= l.description || '-' %></td>
+                  <td>
+                    <% if (l.is_active) { %>
+                      <span class="badge" style="background: #d4edda; color: #155724;">Aktywna</span>
+                    <% } else { %>
+                      <span class="badge">Nieaktywna</span>
+                    <% } %>
+                  </td>
+                  <td><%= new Date(l.created_at).toLocaleDateString('pl-PL') %></td>
+                  <td>
+                    <form action="/admin/leagues/<%= l.id %>/delete" method="POST" style="display: inline;" onsubmit="return confirm('Czy na pewno chcesz usunąć tę ligę?');">
+                      <button type="submit" class="button danger btn-small">Usuń</button>
+                    </form>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } else { %>
+          <div class="empty-state">
+            <p>Brak lig. Utwórz pierwszą ligę powyżej.</p>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

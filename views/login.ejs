@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Logowanie - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Login Page - Jersey Theme */
+    .login-page {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #f4e917 0%, #e6d900 50%, #d4c700 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .login-page::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('/logo.png') no-repeat center;
+      background-size: 500px;
+      opacity: 0.06;
+    }
+    
+    .login-container {
+      width: 100%;
+      max-width: 450px;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .login-card {
+      background: #fff;
+      border-radius: 25px;
+      padding: 50px 40px;
+      box-shadow: 0 25px 80px rgba(0,0,0,0.25);
+      border-top: 6px solid #1a1a1a;
+    }
+    
+    .login-logo {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    
+    .login-logo img {
+      height: 80px;
+      margin-bottom: 15px;
+    }
+    
+    .login-logo h1 {
+      font-size: 28px;
+      font-weight: 800;
+      color: #1a1a1a;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin: 0;
+    }
+    
+    .login-logo p {
+      color: #666;
+      font-size: 14px;
+      margin-top: 5px;
+    }
+    
+    .login-title {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 30px;
+      position: relative;
+      padding-bottom: 15px;
+    }
+    
+    .login-title::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 4px;
+      background: linear-gradient(90deg, #f4e917, #1a1a1a);
+      border-radius: 2px;
+    }
+    
+    .login-form .form-group {
+      margin-bottom: 25px;
+    }
+    
+    .login-form label {
+      display: block;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .login-form input {
+      width: 100%;
+      padding: 16px 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 12px;
+      font-size: 16px;
+      transition: all 0.3s ease;
+      background: #fafafa;
+    }
+    
+    .login-form input:focus {
+      outline: none;
+      border-color: #f4e917;
+      background: #fff;
+      box-shadow: 0 0 0 4px rgba(244, 233, 23, 0.2);
+    }
+    
+    .login-form input::placeholder {
+      color: #999;
+    }
+    
+    .login-btn {
+      width: 100%;
+      padding: 18px;
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      color: #f4e917;
+      border: none;
+      border-radius: 12px;
+      font-size: 18px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      cursor: pointer;
+      transition: all 0.3s ease;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.3);
+    }
+    
+    .login-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 35px rgba(0,0,0,0.4);
+    }
+    
+    .login-btn:active {
+      transform: translateY(-1px);
+    }
+    
+    .login-footer {
+      text-align: center;
+      margin-top: 25px;
+      padding-top: 25px;
+      border-top: 1px solid #eee;
+    }
+    
+    .login-footer p {
+      color: #666;
+      font-size: 15px;
+      margin: 0;
+    }
+    
+    .login-footer a {
+      color: #1a1a1a;
+      font-weight: 700;
+      text-decoration: none;
+      border-bottom: 2px solid #f4e917;
+      transition: all 0.3s ease;
+    }
+    
+    .login-footer a:hover {
+      background: #f4e917;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    
+    .alert {
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 25px;
+      font-size: 14px;
+    }
+    
+    .alert-error {
+      background: #fee;
+      color: #c33;
+      border-left: 4px solid #c33;
+    }
+    
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #1a1a1a;
+      text-decoration: none;
+      font-weight: 600;
+      margin-bottom: 20px;
+      transition: all 0.3s ease;
+    }
+    
+    .back-link:hover {
+      color: #333;
+      transform: translateX(-5px);
+    }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-container">
+      <a href="/" class="back-link">← Powrót do strony głównej</a>
+      
+      <div class="login-card">
+        <div class="login-logo">
+          <img src="/logo.png" alt="GSL Logo">
+          <h1>GSL</h1>
+          <p>Gorzowska Squash Liga</p>
+        </div>
+        
+        <h2 class="login-title">Logowanie</h2>
+        
+        <% if (typeof error !== 'undefined' && error) { %>
+          <div class="alert alert-error"><%= error %></div>
+        <% } %>
+
+        <form action="/login" method="POST" class="login-form">
+          <div class="form-group">
+            <label>Email</label>
+            <input type="email" name="email" required placeholder="Wpisz swój email">
+          </div>
+          <div class="form-group">
+            <label>Hasło</label>
+            <input type="password" name="password" required placeholder="Wpisz swoje hasło">
+          </div>
+          <button type="submit" class="login-btn">Zaloguj się</button>
+        </form>
+
+        <div class="login-footer">
+          <p>Nie masz jeszcze konta? <a href="/register">Zarejestruj się</a></p>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

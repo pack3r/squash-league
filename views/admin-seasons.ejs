@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sezony - GSL Admin</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <nav class="top-nav">
+    <div class="container">
+      <a href="/" class="logo">GSL <span>Squash Liga</span></a>
+       <ul>
+        <li><a href="/">Strona główna</a></li>
+        <li><a href="/ranking">Ranking</a></li>
+        <li><a href="/dashboard">Dashboard</a></li>
+        <li><a href="/admin/seasons" style="color: #667eea; font-weight: 400;">Sezony</a></li>
+        <li><a href="/logout">Wyloguj</a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <%- include('partials/sidebar', { user, season, page: 'admin-seasons' }) %>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Zarządzanie sezonami</h2>
+        </div>
+        
+        <div class="card" style="margin-bottom: 25px;">
+          <h3 style="margin-bottom: 20px; font-weight: 400;">Utwórz nowy sezon</h3>
+           <form action="/admin/seasons" method="POST">
+            <div class="form-group">
+              <label>Nazwa sezonu</label>
+              <input type="text" name="name" placeholder="np. Sezon Wiosna 2025" required>
+            </div>
+            <div class="form-group">
+              <label>Liga</label>
+              <select name="league_id" required>
+                <option value="">-- Wybierz ligę --</option>
+                <% leagues.forEach(l => { %>
+                  <option value="<%= l.id %>"><%= l.name %></option>
+                <% }) %>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Data zakończenia zapisów</label>
+              <input type="datetime-local" name="registration_deadline" required>
+            </div>
+            <button type="submit" class="primary">Utwórz sezon</button>
+          </form>
+        </div>
+        
+        <% if (seasons && seasons.length > 0) { %>
+          <table>
+            <thead>
+               <tr>
+                <th>Nazwa</th>
+                <th>Liga</th>
+                <th>Status</th>
+                <th>Data zapisów</th>
+                <th>Akcje</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% seasons.forEach(s => { %>
+                 <tr>
+                  <td><strong><%= s.name %></strong></td>
+                  <td><%= s.league_name || '-' %></td>
+                  <td>
+                    <% if (s.is_active) { %>
+                      <span class="badge" style="background: #d4edda; color: #155724;">Aktywny</span>
+                    <% } else { %>
+                      <span class="badge">Nieaktywny</span>
+                    <% } %>
+                  </td>
+                  <td><%= s.registration_deadline ? new Date(s.registration_deadline).toLocaleDateString('pl-PL') : '-' %></td>
+                  <td>
+                    <% if (!s.is_active) { %>
+                      <form action="/admin/seasons/<%= s.id %>/activate" method="POST" style="display: inline;">
+                        <button type="submit" class="button primary btn-small">Aktywuj</button>
+                      </form>
+                    <% } %>
+                  </td>
+                </tr>
+              <% }) %>
+            </tbody>
+          </table>
+        <% } else { %>
+          <div class="empty-state">
+            <p>Brak sezonów. Utwórz pierwszy sezon powyżej.</p>
+          </div>
+        <% } %>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

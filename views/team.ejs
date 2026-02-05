@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Drużyna GSL - Gorzowska Squash Liga</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Team Page - Jersey Colors */
+    .team-hero {
+      background: linear-gradient(135deg, #f4e917 0%, #e6d900 100%);
+      padding: 60px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .team-hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('/logo.png') no-repeat center;
+      background-size: 300px;
+      opacity: 0.1;
+    }
+    
+    .team-hero h1 {
+      font-size: 48px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 15px;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .team-hero p {
+      font-size: 20px;
+      color: #333;
+      max-width: 600px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .team-container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 20px;
+    }
+    
+    .team-section {
+      margin-bottom: 60px;
+    }
+    
+    .team-section h2 {
+      font-size: 32px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 30px;
+      text-align: center;
+      position: relative;
+      padding-bottom: 15px;
+    }
+    
+    .team-section h2::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 4px;
+      background: linear-gradient(90deg, #f4e917, #4a4a4a);
+      border-radius: 2px;
+    }
+    
+    .players-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 30px;
+    }
+    
+    .player-card {
+      background: linear-gradient(145deg, #f4e917 0%, #e6d900 100%);
+      border-radius: 20px;
+      padding: 30px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .player-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 8px;
+      background: linear-gradient(90deg, #4a4a4a, #2a2a2a);
+    }
+    
+    .player-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+    }
+    
+    .player-avatar {
+      width: 120px;
+      height: 120px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #4a4a4a 0%, #2a2a2a 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 48px;
+      color: #f4e917;
+      font-weight: 700;
+      border: 4px solid #fff;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    }
+    
+    .player-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 8px;
+    }
+    
+    .player-position {
+      font-size: 14px;
+      color: #4a4a4a;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      font-weight: 600;
+      margin-bottom: 15px;
+    }
+    
+    .player-stats {
+      display: flex;
+      justify-content: center;
+      gap: 30px;
+      margin-top: 20px;
+      padding-top: 20px;
+      border-top: 2px solid rgba(0,0,0,0.1);
+    }
+    
+    .stat {
+      text-align: center;
+    }
+    
+    .stat-value {
+      font-size: 28px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    
+    .stat-label {
+      font-size: 12px;
+      color: #4a4a4a;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .sponsors-section {
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      padding: 60px 20px;
+      margin: 0 -20px;
+    }
+    
+    .sponsors-section h2 {
+      color: #f4e917;
+    }
+    
+    .sponsors-section h2::after {
+      background: linear-gradient(90deg, #f4e917, #fff);
+    }
+    
+    .sponsors-grid {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 60px;
+      flex-wrap: wrap;
+      margin-top: 40px;
+    }
+    
+    .sponsor-item {
+      background: #fff;
+      padding: 30px 50px;
+      border-radius: 15px;
+      text-align: center;
+      transition: all 0.3s ease;
+    }
+    
+    .sponsor-item:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 40px rgba(244, 233, 23, 0.3);
+    }
+    
+    .sponsor-name {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    
+    .sponsor-type {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 5px;
+    }
+    
+    .team-info {
+      background: linear-gradient(145deg, #f8f8f8 0%, #fff 100%);
+      padding: 40px;
+      border-radius: 20px;
+      margin-bottom: 40px;
+      border-left: 6px solid #f4e917;
+    }
+    
+    .team-info h3 {
+      font-size: 24px;
+      color: #1a1a1a;
+      margin-bottom: 15px;
+    }
+    
+    .team-info p {
+      color: #555;
+      line-height: 1.8;
+      font-size: 16px;
+    }
+    
+    @media (max-width: 768px) {
+      .team-hero h1 {
+        font-size: 36px;
+      }
+      
+      .players-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .sponsors-grid {
+        gap: 30px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', { page: 'team' }) %>
+
+  <div class="team-hero">
+    <h1>Drużyna GSL</h1>
+    <p>Gorzowska Squash Liga - zespół pasjonatów squasha</p>
+  </div>
+
+  <div class="team-container">
+    <div class="team-info">
+      <h3>O naszej drużynie</h3>
+      <p>Drużyna GSL to grupa zapalonych graczy squasha z Gorzowa Wielkopolskiego i okolic. Reprezentujemy naszą ligę w turniejach regionalnych i ogólnopolskich. Naszym celem jest popularyzacja squasha oraz budowanie silnej społeczności sportowej.</p>
+    </div>
+
+    <div class="team-section">
+      <h2>Zawodnicy</h2>
+      <div class="players-grid">
+        <div class="player-card">
+          <div class="player-avatar">JK</div>
+          <div class="player-name">Jan Kowalski</div>
+          <div class="player-position">Kapitan</div>
+          <div class="player-stats">
+            <div class="stat">
+              <div class="stat-value">24</div>
+              <div class="stat-label">Mecze</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">18</div>
+              <div class="stat-label">Wygrane</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-card">
+          <div class="player-avatar">AN</div>
+          <div class="player-name">Anna Nowak</div>
+          <div class="player-position">Zawodniczka</div>
+          <div class="player-stats">
+            <div class="stat">
+              <div class="stat-value">19</div>
+              <div class="stat-label">Mecze</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">15</div>
+              <div class="stat-label">Wygrane</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-card">
+          <div class="player-avatar">PW</div>
+          <div class="player-name">Piotr Wiśniewski</div>
+          <div class="player-position">Zawodnik</div>
+          <div class="player-stats">
+            <div class="stat">
+              <div class="stat-value">21</div>
+              <div class="stat-label">Mecze</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">12</div>
+              <div class="stat-label">Wygrane</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="player-card">
+          <div class="player-avatar">MK</div>
+          <div class="player-name">Maria Kowalczyk</div>
+          <div class="player-position">Zawodniczka</div>
+          <div class="player-stats">
+            <div class="stat">
+              <div class="stat-value">16</div>
+              <div class="stat-label">Mecze</div>
+            </div>
+            <div class="stat">
+              <div class="stat-value">11</div>
+              <div class="stat-label">Wygrane</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sponsors-section">
+    <div class="team-container">
+      <h2>Nasi Sponsorzy</h2>
+      <div class="sponsors-grid">
+        <div class="sponsor-item">
+          <div class="sponsor-name">DAT Logistics</div>
+          <div class="sponsor-type">Sponsor Główny</div>
+        </div>
+        <div class="sponsor-item">
+          <div class="sponsor-name">FamilyDent</div>
+          <div class="sponsor-type">Partner</div>
+        </div>
+        <div class="sponsor-item">
+          <div class="sponsor-name">JAKO</div>
+          <div class="sponsor-type">Dostawca Sprzętu</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <%- include('partials/footer') %>
+  </footer>
+</body>
+</html>

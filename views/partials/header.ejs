@@ -1,0 +1,253 @@
+<!-- Header - Jersey Theme -->
+<header class="main-header">
+  <div class="header-container">
+    <a href="/" class="header-logo">
+      <img src="/logo.png" alt="GSL" height="40">
+      <span class="header-title">Gorzowska Squash Liga</span>
+    </a>
+    
+    <nav class="header-nav">
+      <% if (user) { %>
+        <a href="/dashboard" class="nav-link <%= (typeof page !== 'undefined' && page === 'dashboard') ? 'active' : '' %>">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </a>
+        
+        <a href="/tournaments" class="nav-link <%= (typeof page !== 'undefined' && page === 'tournaments') ? 'active' : '' %>">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"></path>
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"></path>
+            <path d="M4 22h16"></path>
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"></path>
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"></path>
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"></path>
+          </svg>
+          <span>Turnieje</span>
+        </a>
+        
+        <a href="/notifications" class="nav-link nav-notifications <%= (typeof notifications !== 'undefined' && notifications.filter(n => !n.is_read).length > 0) ? 'has-unread' : '' %>">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+            <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+          </svg>
+          <% if (typeof notifications !== 'undefined') { %>
+            <% const unreadCount = notifications.filter(n => !n.is_read).length; %>
+            <% if (unreadCount > 0) { %>
+              <span class="notification-badge"><%= unreadCount %></span>
+            <% } %>
+          <% } %>
+        </a>
+        
+        <div class="user-menu">
+          <div class="user-avatar">
+            <%= user.name.charAt(0) %><%= user.surname.charAt(0) %>
+          </div>
+          <span class="user-name"><%= user.nickname || user.name %></span>
+          <% if (user.is_admin) { %>
+            <span class="admin-badge">Admin</span>
+          <% } %>
+        </div>
+        
+        <a href="/logout" class="nav-link nav-logout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+            <polyline points="16 17 21 12 16 7"></polyline>
+            <line x1="21" y1="12" x2="9" y2="12"></line>
+          </svg>
+        </a>
+      <% } else { %>
+        <a href="/" class="nav-link <%= (typeof page !== 'undefined' && page === 'home') ? 'active' : '' %>">Strona główna</a>
+        <a href="/ranking" class="nav-link <%= (typeof page !== 'undefined' && page === 'ranking') ? 'active' : '' %>">Ranking</a>
+        <a href="/tournaments" class="nav-link <%= (typeof page !== 'undefined' && page === 'tournaments') ? 'active' : '' %>">Turnieje</a>
+        <a href="/login" class="nav-link <%= (typeof page !== 'undefined' && page === 'login') ? 'active' : '' %>">Logowanie</a>
+        <a href="/register" class="nav-link nav-cta <%= (typeof page !== 'undefined' && page === 'register') ? 'active' : '' %>">Rejestracja</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .main-header {
+    background: linear-gradient(135deg, #f4e917 0%, #e8dc15 100%);
+    border-bottom: 3px solid #1a1a1a;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+  }
+  
+  .header-container {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    height: 60px;
+  }
+  
+  .header-logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    text-decoration: none;
+    color: #1a1a1a;
+  }
+  
+  .header-logo img {
+    height: 40px;
+    width: auto;
+  }
+  
+  .header-title {
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+  
+  @media (max-width: 768px) {
+    .header-title {
+      display: none;
+    }
+  }
+  
+  .header-nav {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  
+  .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    color: #1a1a1a;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 14px;
+    border-radius: 6px;
+    transition: all 0.2s ease;
+    border: 2px solid transparent;
+  }
+  
+  .nav-link:hover {
+    background: rgba(26,26,26,0.1);
+  }
+  
+  .nav-link.active {
+    background: #1a1a1a;
+    color: #f4e917;
+    border-color: #1a1a1a;
+  }
+  
+  .nav-link svg {
+    flex-shrink: 0;
+  }
+  
+  .nav-cta {
+    background: #1a1a1a;
+    color: #f4e917;
+    border: 2px solid #1a1a1a;
+  }
+  
+  .nav-cta:hover {
+    background: transparent;
+    color: #1a1a1a;
+  }
+  
+  
+  .nav-notifications {
+    position: relative;
+  }
+  
+  .notification-badge {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    background: #dc3545;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    border-radius: 10px;
+    min-width: 16px;
+    text-align: center;
+  }
+  
+  .user-menu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px;
+    background: rgba(26,26,26,0.12);
+    border-radius: 20px;
+    margin-left: 8px;
+  }
+  
+  .user-avatar {
+    width: 32px;
+    height: 32px;
+    background: #1a1a1a;
+    color: #f4e917;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 12px;
+  }
+  
+  .user-name {
+    font-weight: 600;
+    font-size: 14px;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  
+  .admin-badge {
+    background: #1a1a1a;
+    color: #f4e917;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 4px;
+    text-transform: uppercase;
+  }
+  
+  .nav-logout {
+    color: #555;
+    margin-left: 4px;
+  }
+  
+  .nav-logout:hover {
+    color: #c52233;
+    background: rgba(197, 34, 51, 0.12);
+  }
+  
+  @media (max-width: 768px) {
+    .header-nav {
+      gap: 4px;
+    }
+    
+    .nav-link span {
+      display: none;
+    }
+    
+    .user-name {
+      display: none;
+    }
+    
+    .admin-badge {
+      display: none;
+    }
+  }
+</style>

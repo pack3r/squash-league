@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Profil - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <nav>
+    <div class="container">
+      <a href="/" class="logo">GSL <span>Squash Liga</span></a>
+       <ul>
+        <li><a href="/">Strona główna</a></li>
+        <li><a href="/ranking">Ranking</a></li>
+        <li><a href="/dashboard"><%= user.nickname || user.name %></a></li>
+        <% const unreadNotifications = typeof notifications !== 'undefined' ? notifications.filter(n => !n.is_read).length : 0; %>
+        <li>
+          <a href="/dashboard?tab=notifications" class="nav-notifications <%= unreadNotifications > 0 ? 'has-unread' : '' %>">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <% if (unreadNotifications > 0) { %>
+              <span class="notification-badge"><%= unreadNotifications %></span>
+            <% } %>
+          </a>
+        </li>
+        <% if (user.is_admin) { %><li><a href="/admin">Admin</a></li><% } %>
+        <li><a href="/logout">Wyloguj</a></li>
+      </ul>
+    </div>
+  </nav>
+  <main>
+    <div class="container">
+      <div class="section">
+        <div class="profile-header">
+          <div class="profile-avatar"><%= user.name.charAt(0) %><%= user.surname.charAt(0) %></div>
+          <div class="profile-info">
+            <h2><%= user.nickname || user.name + ' ' + user.surname %></h2>
+            <p><%= user.email %></p>
+            <% if (season && user.season_id) { %><p style="color: #16a34a; margin-top: 5px;">✓ Zapisany do sezonu: <%= season.name %></p><% } %>
+          </div>
+        </div>
+        <div class="stats-grid">
+          <div class="card stat-card">
+            <div class="stat-number"><%= stats.total_matches || 0 %></div>
+            <div class="stat-label">Rozegranych meczów</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-number"><%= stats.wins || 0 %></div>
+            <div class="stat-label">Wygranych</div>
+          </div>
+          <div class="card stat-card">
+            <div class="stat-number"><%= stats.losses || 0 %></div>
+            <div class="stat-label">Przegranych</div>
+          </div>
+        </div>
+        <div class="card" style="max-width: 500px;">
+          <h3 style="margin-bottom: 20px;">Edytuj profil</h3>
+          <form action="/profile" method="POST">
+            <div class="form-group"><label>Imie</label><input type="text" value="<%= user.name %>" disabled></div>
+            <div class="form-group"><label>Nazwisko</label><input type="text" value="<%= user.surname %>" disabled></div>
+            <div class="form-group"><label>Email</label><input type="email" value="<%= user.email %>" disabled></div>
+            <div class="form-group"><label>Pseudonim</label><input type="text" name="nickname" value="<%= user.nickname || '' %>"></div>
+            <div class="form-group"><label>Telefon</label><input type="tel" name="phone" value="<%= user.phone || '' %>"></div>
+            <button type="submit" class="primary">Zapisz zmiany</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </main>
+  <%- include('partials/footer') %>
+</body>
+</html>

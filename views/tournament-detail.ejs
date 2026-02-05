@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= tournament.name %> - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <%- include('partials/header', { page: 'tournaments' }) %>
+  <main>
+    <div class="container">
+      <div class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+          <div>
+            <h2><%= tournament.name %></h2>
+            <p style="color: #666; margin-top: 5px;"><%= tournament.description || '' %></p>
+          </div>
+          <% if (user && user.is_admin) { %>
+            <div style="display: flex; gap: 10px;">
+              <% if (participants.length >= 2 && matches.length === 0) { %>
+                <form action="/admin/tournaments/<%= tournament.id %>/generate-bracket" method="POST" style="display: inline;">
+                  <button type="submit" class="btn btn-primary">Generuj drabinkę</button>
+                </form>
+              <% } %>
+            </div>
+          <% } %>
+        </div>
+        
+        <div class="tournament-details">
+          <div class="detail-row">
+            <span class="detail-label">Typ turnieju:</span>
+            <span class="detail-value"><%= tournament.tournament_type === 'single_elimination' ? 'Pojedyncza eliminacja' : tournament.tournament_type %></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Data rozpoczęcia:</span>
+            <span class="detail-value"><%= tournament.start_date ? new Date(tournament.start_date).toLocaleDateString('pl-PL') : 'Nieokreślona' %></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Data zakończenia:</span>
+            <span class="detail-value"><%= tournament.end_date ? new Date(tournament.end_date).toLocaleDateString('pl-PL') : 'Nieokreślona' %></span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Rejestracja do:</span>
+            <span class="detail-value <%= new Date(tournament.registration_deadline) < new Date() ? 'text-danger' : '' %>">
+              <%= tournament.registration_deadline ? new Date(tournament.registration_deadline).toLocaleDateString('pl-PL') : 'Brak terminu' %>
+            </span>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Uczestnicy:</span>
+            <span class="detail-value"><%= participants.length %><%= tournament.max_participants ? ' / ' + tournament.max_participants : '' %></span>
+          </div>
+        </div>
+        
+        <% if (user && !isParticipant && tournament.registration_deadline && new Date(tournament.registration_deadline) > new Date()) { %>
+          <% if (!tournament.max_participants || participants.length < tournament.max_participants) { %>
+            <form action="/tournaments/<%= tournament.id %>/join" method="POST" style="margin: 30px 0;">
+              <button type="submit" class="btn btn-primary btn-large">Dołącz do turnieju</button>
+            </form>
+          <% } %>
+        <% } %>
+        
+        <% if (participants.length > 0) { %>
+          <h3 style="margin-top: 40px;">Uczestnicy</h3>
+          <div class="participants-list">
+            <% participants.forEach((p, i) => { %>
+              <div class="participant-item">
+                <span class="participant-rank">#<%= i + 1 %></span>
+                <span class="participant-name"><strong><%= p.nickname || p.name + ' ' + p.surname %></strong></span>
+                <% if (p.seed) { %>
+                  <span class="badge">Nasyp #<%= p.seed %></span>
+                <% } %>
+              </div>
+            <% }) %>
+          </div>
+        <% } %>
+        
+        <% if (matches.length > 0) { %>
+          <h3 style="margin-top: 40px;">Drabinka turniejowa</h3>
+          <div class="bracket-container">
+            <% const rounds = {}; matches.forEach(m => { if (!rounds[m.round]) rounds[m.round] = []; rounds[m.round].push(m); }); %>
+            <% const roundNames = { 1: '1. Runda', 2: 'Ćwierćfinał', 3: 'Półfinał', 4: 'Finał' }; %>
+            
+            <div class="bracket">
+              <% Object.keys(rounds).sort((a, b) => a - b).forEach(roundNum => { %>
+                <div class="bracket-round">
+                  <h4><%= roundNames[roundNum] || roundNum + '. Runda' %></h4>
+                  <div class="bracket-matches">
+                    <% rounds[roundNum].forEach(match => { %>
+                      <div class="bracket-match <%= match.status === 'completed' ? 'completed' : '' %>">
+                        <div class="match-player <%= match.winner_id === match.player1_id ? 'winner' : '' %>">
+                          <span class="player-name"><%= match.player1_nickname || match.player1_name + ' ' + match.player1_surname || 'TBD' %></span>
+                          <span class="player-score"><%= match.player1_score || '-' %></span>
+                        </div>
+                        <div class="match-player <%= match.winner_id === match.player2_id ? 'winner' : '' %>">
+                          <span class="player-name"><%= match.player2_nickname || match.player2_name + ' ' + match.player2_surname || 'TBD' %></span>
+                          <span class="player-score"><%= match.player2_score || '-' %></span>
+                        </div>
+                        <% if (user && user.is_admin && match.status !== 'completed' && match.player1_id && match.player2_id) { %>
+                          <form action="/admin/tournaments/<%= tournament.id %>/matches/<%= match.id %>/update" method="POST" class="match-result-form">
+                            <input type="number" name="player1_score" placeholder="Wynik P1" min="0" required>
+                            <input type="number" name="player2_score" placeholder="Wynik P2" min="0" required>
+                            <select name="winner_id" required>
+                              <option value="">Wybierz zwycięzcę</option>
+                              <option value="<%= match.player1_id %>"><%= match.player1_nickname || match.player1_name + ' ' + match.player1_surname %></option>
+                              <option value="<%= match.player2_id %>"><%= match.player2_nickname || match.player2_name + ' ' + match.player2_surname %></option>
+                            </select>
+                            <button type="submit" class="btn btn-small">Zapisz</button>
+                          </form>
+                        <% } %>
+                      </div>
+                    <% }) %>
+                  </div>
+                </div>
+              <% }) %>
+            </div>
+          </div>
+        <% } %>
+      </div>
+    </div>
+  </main>
+  <%- include('partials/footer') %>
+  
+  <style>
+    .tournament-details {
+      background: #f8f9fa;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+    }
+    
+    .detail-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #e0e0e0;
+    }
+    
+    .detail-row:last-child {
+      border-bottom: none;
+    }
+    
+    .detail-label {
+      color: #666;
+      font-weight: 500;
+    }
+    
+    .detail-value {
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    
+    .text-danger {
+      color: #e74c3c !important;
+    }
+    
+    .participants-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 15px;
+      margin-top: 20px;
+    }
+    
+    .participant-item {
+      background: #fff;
+      padding: 15px 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+    
+    .participant-rank {
+      font-weight: 700;
+      color: #f4e917;
+      background: #1a1a1a;
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+    
+    .participant-name {
+      flex: 1;
+    }
+    
+    .bracket-container {
+      margin-top: 30px;
+      overflow-x: auto;
+    }
+    
+    .bracket {
+      display: flex;
+      gap: 40px;
+      min-width: max-content;
+    }
+    
+    .bracket-round {
+      min-width: 280px;
+    }
+    
+    .bracket-round h4 {
+      margin-bottom: 20px;
+      color: #1a1a1a;
+      font-size: 18px;
+    }
+    
+    .bracket-matches {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    
+    .bracket-match {
+      background: #fff;
+      border-radius: 10px;
+      padding: 15px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+      border-left: 4px solid #f4e917;
+    }
+    
+    .bracket-match.completed {
+      border-left-color: #16a34a;
+    }
+    
+    .match-player {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+    }
+    
+    .match-player:last-child {
+      border-bottom: none;
+    }
+    
+    .match-player.winner {
+      font-weight: 700;
+    }
+    
+    .match-player.winner .player-name {
+      color: #16a34a;
+    }
+    
+    .player-name {
+      flex: 1;
+    }
+    
+    .player-score {
+      font-weight: 700;
+      color: #1a1a1a;
+      min-width: 30px;
+      text-align: right;
+    }
+    
+    .match-result-form {
+      margin-top: 15px;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    
+    .match-result-form input,
+    .match-result-form select {
+      padding: 8px 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+    
+    .match-result-form input {
+      width: 80px;
+    }
+    
+    .match-result-form select {
+      flex: 1;
+      min-width: 150px;
+    }
+    
+    .btn-small {
+      padding: 8px 16px;
+      font-size: 14px;
+    }
+    
+    .btn-large {
+      padding: 15px 40px;
+      font-size: 18px;
+    }
+    
+    @media (max-width: 768px) {
+      .bracket {
+        flex-direction: column;
+      }
+      
+      .bracket-round {
+        min-width: 100%;
+      }
+      
+      .participants-list {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</body>
+</html>

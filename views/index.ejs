@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GSL - Gorzowska Squash Liga</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    /* Homepage - Jersey Theme */
+    .home-hero {
+      background: linear-gradient(135deg, #f4e917 0%, #e6d900 50%, #d4c700 100%);
+      padding: 100px 20px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .home-hero::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: url('/logo.png') no-repeat center;
+      background-size: 400px;
+      opacity: 0.08;
+    }
+    
+    .home-hero h1 {
+      font-size: 56px;
+      font-weight: 800;
+      color: #1a1a1a;
+      margin-bottom: 20px;
+      position: relative;
+      z-index: 1;
+      text-transform: uppercase;
+      letter-spacing: 3px;
+    }
+    
+    .home-hero .subtitle {
+      font-size: 24px;
+      color: #333;
+      font-weight: 600;
+      position: relative;
+      z-index: 1;
+      margin-bottom: 40px;
+    }
+    
+    .cta-buttons {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .cta-btn {
+      padding: 18px 40px;
+      font-size: 18px;
+      font-weight: 600;
+      border-radius: 50px;
+      text-decoration: none;
+      transition: all 0.3s ease;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .cta-btn.primary {
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+      color: #f4e917;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    }
+    
+    .cta-btn.primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.4);
+    }
+    
+    .cta-btn.secondary {
+      background: transparent;
+      color: #1a1a1a;
+      border: 3px solid #1a1a1a;
+    }
+    
+    .cta-btn.secondary:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+    }
+    
+    .features-section {
+      padding: 80px 20px;
+      background: #f8f9fa;
+    }
+    
+    .features-container {
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+    
+    .features-section h2 {
+      text-align: center;
+      font-size: 42px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 60px;
+      position: relative;
+      padding-bottom: 20px;
+    }
+    
+    .features-section h2::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 5px;
+      background: linear-gradient(90deg, #f4e917, #2a2a2a);
+      border-radius: 3px;
+    }
+    
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+      gap: 40px;
+    }
+    
+    .feature-card {
+      background: #fff;
+      border-radius: 20px;
+      padding: 40px;
+      text-align: center;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+      transition: all 0.3s ease;
+      border-top: 5px solid #f4e917;
+    }
+    
+    .feature-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 20px 60px rgba(0,0,0,0.12);
+    }
+    
+    .feature-icon {
+      width: 80px;
+      height: 80px;
+      background: linear-gradient(135deg, #f4e917 0%, #e6d900 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 25px;
+      font-size: 36px;
+    }
+    
+    .feature-card h3 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 15px;
+    }
+    
+    .feature-card p {
+      color: #666;
+      line-height: 1.8;
+      font-size: 16px;
+    }
+    
+    .how-it-works {
+      padding: 80px 20px;
+      background: linear-gradient(135deg, #2a2a2a 0%, #1a1a1a 100%);
+    }
+    
+    .how-it-works h2 {
+      text-align: center;
+      font-size: 42px;
+      font-weight: 700;
+      color: #f4e917;
+      margin-bottom: 60px;
+    }
+    
+    .steps-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-around;
+      flex-wrap: wrap;
+      gap: 40px;
+    }
+    
+    .step {
+      text-align: center;
+      flex: 1;
+      min-width: 200px;
+    }
+    
+    .step-number {
+      width: 70px;
+      height: 70px;
+      background: linear-gradient(135deg, #f4e917 0%, #e6d900 100%);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 20px;
+      font-size: 32px;
+      font-weight: 800;
+      color: #1a1a1a;
+    }
+    
+    .step h3 {
+      color: #fff;
+      font-size: 20px;
+      margin-bottom: 10px;
+    }
+    
+    .step p {
+      color: #aaa;
+      font-size: 14px;
+    }
+    
+    .sponsors-section {
+      padding: 60px 20px;
+      background: #f4e917;
+    }
+    
+    .sponsors-section h2 {
+      text-align: center;
+      font-size: 32px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 40px;
+    }
+    
+    .sponsors-grid {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 60px;
+      flex-wrap: wrap;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    
+    .sponsor-item {
+      background: #fff;
+      padding: 30px 50px;
+      border-radius: 15px;
+      text-align: center;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+    
+    .sponsor-item:hover {
+      transform: scale(1.05);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    
+    .sponsor-name {
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+    
+    .sponsor-type {
+      font-size: 12px;
+      color: #666;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-top: 5px;
+    }
+    
+    @media (max-width: 768px) {
+      .home-hero h1 {
+        font-size: 36px;
+      }
+      
+      .home-hero .subtitle {
+        font-size: 18px;
+      }
+      
+      .features-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .steps-container {
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', { page: 'home' }) %>
+
+  <main>
+    <!-- Hero Section -->
+    <section class="home-hero">
+      <h1>Gorzowska Squash Liga</h1>
+      <p class="subtitle">Znajdź przeciwnika, rozwijaj się, rywalizuj!</p>
+      <div class="cta-buttons">
+        <a href="/register" class="cta-btn primary">Dołącz do nas</a>
+        <a href="/ranking" class="cta-btn secondary">Zobacz ranking</a>
+      </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features-section">
+      <div class="features-container">
+        <h2>Co oferujemy?</h2>
+        <div class="features-grid">
+          <div class="feature-card">
+            <div class="feature-icon">🏸</div>
+            <h3>Znajdź przeciwnika</h3>
+            <p>Niezależnie od tego czy jesteś początkującym czy zaawansowanym graczem, znajdziesz tutaj odpowiedniego przeciwnika do gry. Wszyscy są mile widziani!</p>
+          </div>
+          
+          <div class="feature-card">
+            <div class="feature-icon">📅</div>
+            <h3>Masz rezerwację?</h3>
+            <p>Zarezerwowałeś kort ale brakuje Ci przeciwnika? Dodaj mecz na naszej stronie i znajdź kogoś do gry w dogodnym dla Ciebie terminie.</p>
+          </div>
+          
+          <div class="feature-card">
+            <div class="feature-icon">🏆</div>
+            <h3>Rywalizuj w ligach</h3>
+            <p>Zapisz się do trwających lig i rywalizuj z innymi graczami. Śledź swój ranking, wygrywaj mecze i awansuj w tabeli!</p>
+          </div>
+          
+          <div class="feature-card">
+            <div class="feature-icon">📊</div>
+            <h3>Śledź statystyki</h3>
+            <p>Monitoruj swoje postępy, sprawdzaj historię meczów i analizuj swoją formę dzięki szczegółowym statystykom.</p>
+          </div>
+          
+          <div class="feature-card">
+            <div class="feature-icon">🤝</div>
+            <h3>Społeczność</h3>
+            <p>Dołącz do naszej społeczności pasjonatów squasha. Poznaj nowych ludzi, trenuj razem i rozwijaj swoje umiejętności.</p>
+          </div>
+          
+          <div class="feature-card">
+            <div class="feature-icon">🎯</div>
+            <h3>Turnieje i wydarzenia</h3>
+            <p>Bierz udział w organizowanych turniejach i wydarzeniach. Sprawdź się w rywalizacji i zdobywaj nagrody!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="how-it-works">
+      <h2>Jak to działa?</h2>
+      <div class="steps-container">
+        <div class="step">
+          <div class="step-number">1</div>
+          <h3>Zarejestruj się</h3>
+          <p>Stwórz darmowe konto w kilka sekund</p>
+        </div>
+        <div class="step">
+          <div class="step-number">2</div>
+          <h3>Znajdź mecz</h3>
+          <p>Przeglądaj dostępne mecze lub dodaj własny</p>
+        </div>
+        <div class="step">
+          <div class="step-number">3</div>
+          <h3>Graj i rywalizuj</h3>
+          <p>Zapisuj wyniki i śledź swój ranking</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sponsors Section -->
+    <section class="sponsors-section">
+      <h2>Nasi Sponsorzy</h2>
+      <div class="sponsors-grid">
+        <div class="sponsor-item">
+          <div class="sponsor-name">DAT Logistics</div>
+          <div class="sponsor-type">Sponsor Główny</div>
+        </div>
+        <div class="sponsor-item">
+          <div class="sponsor-name">FamilyDent</div>
+          <div class="sponsor-type">Partner</div>
+        </div>
+        <div class="sponsor-item">
+          <div class="sponsor-name">JAKO</div>
+          <div class="sponsor-type">Dostawca Sprzętu</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <%- include('partials/footer') %>
+</body>
+</html>
