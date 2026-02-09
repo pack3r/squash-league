@@ -32,8 +32,23 @@
       justify-content: space-between;
       align-items: center;
       padding: 18px 24px;
-      background: linear-gradient(135deg, #f4e917 0%, #e8dc15 100%);
       border-bottom: 2px solid #1a1a1a;
+    }
+    
+    .section-header.towarzyskie {
+      background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    }
+    
+    .section-header.punktowe {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+    }
+    
+    .section-header.ligowe {
+      background: linear-gradient(135deg, #6f42c1 0%, #5a32a3 100%);
+    }
+    
+    .section-header.punkty {
+      background: linear-gradient(135deg, #e91e63 0%, #c2185b 100%);
     }
     
     .section-header h2 {
@@ -42,6 +57,11 @@
       font-weight: 600;
       color: #1a1a1a;
       letter-spacing: 0.5px;
+    }
+    
+    .section-header.towarzyskie h2,
+    .section-header.ligowe h2 {
+      color: #fff;
     }
     
     /* Footer */
@@ -80,10 +100,22 @@
 
     <main class="dashboard-main">
       <div class="dashboard-section">
-        <div class="section-header">
-          <h2>Szczegóły meczu</h2>
+        <% 
+          const matchTypeClass = match.match_type_id === 2 ? 'punktowe' : (match.match_type_id === 3 ? 'ligowe' : (match.match_type_id === 4 ? 'punkty' : 'towarzyskie'));
+          const matchTypeName = match.match_type_id === 2 ? 'Rozgrywka punktowa' : (match.match_type_id === 3 ? 'Mecz ligowy' : (match.match_type_id === 4 ? 'Na punkty' : 'Spotkanie towarzyskie'));
+          const matchTypeIcon = match.match_type_id === 2 ? '⭐' : (match.match_type_id === 3 ? '🏆' : (match.match_type_id === 4 ? '🎯' : '🎾'));
+          const isP1 = user.id === match.p1_id;
+          const isP2 = user.id === match.p2_id;
+        %>
+        
+        <div class="section-header <%= matchTypeClass %>">
+          <h2><%= matchTypeIcon %> <%= matchTypeName %></h2>
           <div style="display: flex; gap: 10px; align-items: center;">
-            <% if (match.is_ranking) { %>
+            <% if (match.event_type === 'ranked_match') { %>
+              <span class="badge badge-ranking" style="background: rgba(255,255,255,0.2); color: #fff; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500;">
+                <%= participants.length %>/<%= match.max_players %> graczy
+              </span>
+            <% } else if (match.is_ranking) { %>
               <span class="badge badge-ranking" style="background: #e8f5e9; color: #2e7d32; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500;">★ Rankingowy</span>
             <% } else { %>
               <span class="badge badge-free" style="background: #fff3e0; color: #ef6c00; padding: 4px 10px; border-radius: 4px; font-size: 12px; font-weight: 500;">● Free Play</span>
@@ -93,7 +125,84 @@
         </div>
         
         <div class="card">
-          <% if (match.is_ranking) { %>
+          <% if (match.event_type === 'ranked_match') { %>
+            <!-- Ranked Match View -->
+            <div style="padding: 20px;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 15px;">
+                <div>
+                  <strong>Organizator:</strong> <%= match.creator_nickname || (match.creator_name + ' ' + match.creator_surname) %>
+                </div>
+                <% const matchDate = new Date(match.proposed_datetime); %>
+                <div>
+                  <strong>Data:</strong> <%= matchDate.toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) %>
+                  o <%= matchDate.toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' }) %>
+                </div>
+                <div>
+                  <strong>Czas:</strong> <%= match.duration_hours %> <%= match.duration_hours === 1 ? 'godzina' : 'godziny' %>
+                </div>
+              </div>
+              
+              <!-- Participants -->
+              <div style="margin-bottom: 25px;">
+                <h4 style="margin-bottom: 15px; color: #555; font-weight: 500;">Uczestnicy</h4>
+                <% participants.forEach(p => { %>
+                  <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 15px; background: #fafafa; border-radius: 8px; margin-bottom: 10px; border-left: 4px solid <%= p.confirmed ? '#28a745' : '#FFD700' %>;">
+                    <div>
+                      <strong><%= p.nickname || (p.name + ' ' + p.surname) %></strong>
+                      <% if (p.user_id === user.id) { %><span style="color: #FFD700;">(Ty)</span><% } %>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 15px;">
+                      <span style="padding: 3px 10px; border-radius: 12px; font-size: 11px; background: <%= p.confirmed ? '#d4edda' : '#fff3cd' %>; color: <%= p.confirmed ? '#155724' : '#856404' %>;">
+                        <%= p.confirmed ? 'Potwierdzony' : 'Oczekuje' %>
+                      </span>
+                      <% if (p.sets_played > 0) { %>
+                        <span style="color: #888; font-size: 13px;">
+                          <%= p.sets_won %>W - <%= (p.sets_played - p.sets_won) %>P
+                        </span>
+                      <% } %>
+                    </div>
+                  </div>
+                <% }) %>
+              </div>
+              
+              <!-- Actions -->
+              <% const isParticipant = participants.some(p => p.user_id === user.id); %>
+              <% if (match.status === 'open' && !isParticipant && participants.length < match.max_players) { %>
+                <% if (user.season_id) { %>
+                  <form action="/ranked-matches/<%= match.id %>/join" method="POST" style="margin-bottom: 20px;">
+                    <button type="submit" class="primary">Dołącz do rozgrywki</button>
+                  </form>
+                <% } else { %>
+                  <p style="color: #856404; background: #fff3cd; padding: 10px; border-radius: 5px; margin-bottom: 20px;">Aby dołączyć do rozgrywki rankingowej, musisz być zapisany do sezonu ligowego</p>
+                <% } %>
+              <% } %>
+              
+              <% if (isParticipant) { %>
+                <% const myP = participants.find(p => p.user_id === user.id); %>
+                <% if (!myP.confirmed && match.status === 'open') { %>
+                  <form action="/ranked-matches/<%= match.id %>/confirm" method="POST" style="margin-bottom: 20px;">
+                    <button type="submit" class="primary">Potwierdź udział</button>
+                  </form>
+                <% } %>
+                <% if (myP.sets_played === 0 && match.status === 'confirmed') { %>
+                  <form action="/ranked-matches/<%= match.id %>/result" method="POST" style="margin-bottom: 20px;">
+                    <div style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap;">
+                      <div>
+                        <label style="display: block; margin-bottom: 5px; font-size: 13px; color: #666;">Rozegrane sety</label>
+                        <input type="number" name="sets_played" min="1" max="50" required style="padding: 8px; border: 1px solid #ddd; border-radius: 6px; width: 80px;">
+                      </div>
+                      <div>
+                        <label style="display: block; margin-bottom: 5px; font-size: 13px; color: #666;">Wygrane sety</label>
+                        <input type="number" name="sets_won" min="0" max="50" required style="padding: 8px; border: 1px solid #ddd; border-radius: 6px; width: 80px;">
+                      </div>
+                      <button type="submit" class="primary">Zapisz wyniki</button>
+                    </div>
+                  </form>
+                <% } %>
+              <% } %>
+            </div>
+          <% } else if (match.is_ranking && match.match_type_id !== 4) { %>
+            <!-- Ranking match (not points) - simple vs view -->
             <div style="text-align: center; padding: 20px 0; font-size: 24px; font-weight: 300;">
               <span style="color: #333;"><%= match.p1_nickname || match.p1_name + ' ' + match.p1_surname %></span>
               <span style="color: #aaa; margin: 0 20px;">vs</span>
@@ -127,12 +236,16 @@
               </div>
             </div>
           <% } %>
+          <%
+            const r = result || {};
+          %>
+          
           <% if (match.proposed_datetime) {
-            const matchDate = new Date(match.proposed_datetime);
-            const endDate = new Date(matchDate.getTime() + (match.duration_hours || 1) * 60 * 60 * 1000);
-            const startTime = matchDate.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
-            const endTime = endDate.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
-            const dateStr = matchDate.toLocaleDateString('pl-PL');
+             const matchDate = new Date(match.proposed_datetime);
+             const endDate = new Date(matchDate.getTime() + (match.duration_hours || 1) * 60 * 60 * 1000);
+             const startTime = matchDate.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
+             const endTime = endDate.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'});
+             const dateStr = matchDate.toLocaleDateString('pl-PL');
           %>
             <p style="text-align: center; color: #888; margin-bottom: 20px;">
               <% if (match.is_ranking) { %>
@@ -142,20 +255,9 @@
               <% } %>
             </p>
           <% } %>
-          <p style="text-align: center; color: #aaa; font-size: 13px;">Format: do <%= match.sets_to_win %> wygranych setów</p>
-          
-          <% if (!match.is_ranking && match.max_players > 2) { 
-            const playersJoined = [match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
-            const opponentsNeeded = match.max_players - 1 - playersJoined;
-            if (opponentsNeeded > 0) { 
-          %>
-            <p style="text-align: center; color: #28a745; font-size: 14px; font-weight: 600; margin-top: 10px;">
-              Oczekuje <%= opponentsNeeded %> <%= opponentsNeeded === 1 ? 'przeciwnika' : (opponentsNeeded === 2 ? 'przeciwników' : 'przeciwników') %> do gry
-            </p>
-          <% } else { %>
-            <p style="text-align: center; color: #2e7d32; font-size: 14px; font-weight: 600; margin-top: 10px;">✓ Komplet graczy</p>
-          <% }
-          } %>
+          <% if (match.match_type_id !== 4) { %>
+            <p style="text-align: center; color: #aaa; font-size: 13px;">Format: do <%= match.sets_to_win %> wygranych setów</p>
+          <% } %>
           
           <%
             const isPlayer1 = user.id === match.p1_id;
@@ -164,18 +266,23 @@
             const isPlayer4 = user.id === match.player4_id;
             const isInMatch = isPlayer1 || isPlayer2 || isPlayer3 || isPlayer4;
             const playersJoined = [match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
-            const hasSpace = playersJoined < (match.max_players || 2) - 1;
+            const hasSpace = playersJoined < (match.max_players || 2) - 1 + 1;
           %>
           
-          <% if (match.status === 'open' && !isInMatch && hasSpace) { %>
-            <div style="text-align: center; margin-top: 20px;">
-              <form action="/matches/<%= match.id %>/join" method="POST">
-                <button type="submit" class="primary">Dołącz do spotkania</button>
-              </form>
-            </div>
-          <% } %>
+          <% if (match.status === "open" && !isInMatch && hasSpace) { %>
+              <!-- DEBUG_JOIN: status=<%= match.status %>, isInMatch=<%= isInMatch %>, hasSpace=<%= hasSpace %>, max_players=<%= match.max_players %>, playersJoined=<%= playersJoined %>, isPlayer1=<%= isPlayer1 %>, isPlayer2=<%= isPlayer2 %> -->
+             <div style="text-align: center; margin-top: 20px;">
+               <% if (match.is_ranking && match.match_type_id !== 4 && !user.season_id) { %>
+                 <p style="color: #856404; background: #fff3cd; padding: 10px; border-radius: 5px;">Aby dolaczyc do meczu rankingowego, musisz byc zapisany do sezonu ligowego</p>
+               <% } else { %>
+                 <form action="/matches/<%= match.id %>/join" method="POST">
+                   <button type="submit" class="primary">Dolacz do spotkania</button>
+                 </form>
+               <% } %>
+             </div>
+           <% } %>
           
-          <% if (!match.is_ranking && isPlayer1) { %>
+          <% if ((!match.is_ranking || match.match_type_id === 4) && isPlayer1) { %>
             <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
               <h4 style="margin-bottom: 15px; color: #555;">Zarządzaj uczestnikami</h4>
               
@@ -223,7 +330,7 @@
             </div>
           <% } %>
           
-          <% if (match.is_ranking && match.status === 'pending' && user.id === match.p1_id) { %>
+          <% if ((match.is_ranking || match.match_type_id === 4) && match.status === 'pending' && user.id === match.p1_id) { %>
             <div style="text-align: center; margin-top: 20px;">
               <form action="/matches/<%= match.id %>/confirm-opponent" method="POST" style="display: inline-block; margin-right: 10px;">
                 <button type="submit" class="primary">Potwierdź przeciwnika</button>
@@ -241,7 +348,7 @@
             </div>
           <% } %>
           
-          <% if (match.is_ranking && match.status === 'pending' && user.id === match.p2_id) { %>
+          <% if ((match.is_ranking || match.match_type_id === 4) && match.status === 'pending' && user.id === match.player2_id) { %>
             <div style="text-align: center; margin-top: 20px;">
               <form action="/matches/<%= match.id %>/withdraw" method="POST" onsubmit="return confirm('Czy na pewno chcesz zrezygnować z tego meczu?');">
                 <button type="submit" class="danger">Rezygnuj z meczu</button>
@@ -249,7 +356,7 @@
             </div>
           <% } %>
           
-          <% if (match.is_ranking && (match.status === 'confirmed' || match.status === 'completed')) { %>
+          <% if (match.match_type_id !== 4 && (match.is_ranking || match.event_type === 'ranked_match') && (match.status === 'confirmed' || match.status === 'completed')) { %>
             <div class="card" style="margin-top: 25px;">
               <h3 style="margin-bottom: 20px;">
                 Wynik meczu
@@ -258,41 +365,221 @@
                 <% } %>
               </h3>
               
-              <% const isP1 = user.id === match.p1_id; %>
-              <% const isP2 = user.id === match.p2_id; %>
-              <% const r = result || {}; %>
-              
-              <% if (isP1 || isP2 || match.status === 'completed') { %>
-                <div class="result-score">
-                  <div class="score-display">
-                    <span class="score-p1"><%= r.player1_sets !== null ? r.player1_sets : '-' %></span>
-                    <span class="score-separator">:</span>
-                    <span class="score-p2"><%= r.player2_sets !== null ? r.player2_sets : '-' %></span>
-                  </div>
-                  <div class="score-confirm">
-                    <span class="<%= r.player1_confirmed ? 'confirmed' : '' %>"><%= r.player1_confirmed ? '✓' : '○' %> <%= match.p1_nickname || match.p1_name %></span>
-                    <span class="<%= r.player2_confirmed ? 'confirmed' : '' %>"><%= r.player2_confirmed ? '✓' : '○' %> <%= match.p2_nickname || match.p2_name %></span>
-                  </div>
-                </div>
-              <% } %>
-              
-              <% if (match.status === 'confirmed' && (isP1 || isP2)) { %>
-                <div class="result-form" style="margin-top: 30px; padding: 25px; background: #f8f9fa; border-radius: 12px; border: 1px solid #e8e8e8;">
-                  <h4 style="margin-bottom: 20px; color: #555; font-weight: 500;">Wpisz wynik meczu</h4>
-                  <p style="color: #888; font-size: 13px; margin-bottom: 20px;">
-                    <strong>Dla meczu do <%= match.sets_to_win %> wygranych dozwolone wyniki:</strong>
-                    <% if (match.sets_to_win == 2) { %>
-                      2:0 lub 2:1
-                    <% } else { %>
-                      3:0, 3:1 lub 3:2
-                    <% } %>
-                  </p>
-                  
-                  <% if (typeof error !== 'undefined' && error) { %>
-                    <div style="padding: 15px; background: #ffebee; border-radius: 8px; color: #c62828; font-size: 14px; margin-bottom: 20px;">
-                      <strong>Błąd:</strong> <%= error %>
+              <% if (match.event_type === 'ranked_match') { %>
+                <!-- Show ranked match results -->
+                <% participants.forEach(p => { %>
+                  <% if (p.sets_played > 0) { %>
+                    <div style="display: flex; justify-content: space-between; padding: 10px; background: #f8f9fa; border-radius: 8px; margin-bottom: 10px;">
+                      <div>
+                        <strong><%= p.nickname || (p.name + ' ' + p.surname) %></strong>
+                        <% if (p.user_id === user.id) { %><span style="color: #FFD700;">(Ty)</span><% } %>
+                      </div>
+                      <div>
+                        <span style="color: #28a745; font-weight: 600;"><%= p.sets_won %></span> wygranych / <span style="color: #888;"><%= p.sets_played %> rozegranych</span>
+                        <% if (p.result_confirmed) { %><span style="color: #28a740; margin-left: 10px;">✓</span><% } %>
+                      </div>
                     </div>
                   <% } %>
+                <% }) %>
+              <% } else if (match.match_type_id === 4) { %>
+
+          <!-- Na punkty match - show results for each pair -->
+          <% if (match.match_type_id === 4) { %>
+            <div style="margin-top: 30px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+              <h4 style="margin-bottom: 15px; color: #555;">Wyniki meczów - każdy z każdym</h4>
+
+              <% 
+                const players = [];
+                if (match.player1_id) players.push({ id: match.player1_id, name: match.p1_nickname || match.p1_name + ' ' + match.p1_surname });
+                if (match.player2_id) players.push({ id: match.player2_id, name: match.p2_nickname || match.p2_name + ' ' + match.p2_surname });
+                if (match.player3_id) players.push({ id: match.player3_id, name: match.p3_nickname || match.p3_name + ' ' + match.p3_surname });
+                if (match.player4_id) players.push({ id: match.player4_id, name: match.p4_nickname || match.p4_name + ' ' + match.p4_surname });
+              %>
+
+              <% for (let i = 0; i < players.length; i++) { %>
+                <% for (let j = i + 1; j < players.length; j++) { %>
+                  <% 
+                    const pA = players[i];
+                    const pB = players[j];
+                    const pairResult = pairResults && pairResults.find(r => 
+                      (r.player_a_id === pA.id && r.player_b_id === pB.id) ||
+                      (r.player_a_id === pB.id && r.player_b_id === pA.id)
+                    );
+                    const isPlayerA = user.id === pA.id;
+                    const isPlayerB = user.id === pB.id;
+                    const canEdit = isPlayerA || isPlayerB;
+                    
+                    // Determine which sets to show based on current user
+                    let pSets = null, oppSets = null, opponentName = '';
+                    if (pairResult) {
+                      if (pairResult.player_a_id === pA.id) {
+                        pSets = pairResult.player_a_sets;
+                        oppSets = pairResult.player_b_sets;
+                      } else {
+                        pSets = pairResult.player_b_sets;
+                        oppSets = pairResult.player_a_sets;
+                      }
+                    }
+                    opponentName = isPlayerA ? pB.name : pA.name;
+                  %>
+                  
+                  <div style="margin-bottom: 20px; padding: 15px; background: #fff; border-radius: 8px; border: 1px solid #e0e0e0;">
+                    <div style="font-weight: 600; margin-bottom: 10px; color: #333;">
+                      <%= pA.name %> vs <%= pB.name %>
+                    </div>
+                    
+                    <% if (canEdit) { %>
+                      <form action="/matches/<%= match.id %>/pair-result" method="POST" style="display: flex; gap: 15px; align-items: center;">
+                        <input type="hidden" name="player_a_id" value="<%= pA.id %>">
+                        <input type="hidden" name="player_b_id" value="<%= pB.id %>">
+                        
+                        <div style="flex: 1;">
+                          <label style="font-size: 12px; color: #666;">Twoje sety:</label>
+                          <input type="number" name="<%= isPlayerA ? 'player_a_sets' : 'player_b_sets' %>" 
+                            value="<%= pSets !== null ? pSets : '' %>" min="0" max="99" placeholder="0"
+                            style="width: 60px; padding: 8px; border: 2px solid #e0e0e0; border-radius: 6px;">
+                        </div>
+                        
+                        <div style="font-weight: bold; color: #666;">vs</div>
+                        
+                        <div style="flex: 1;">
+                          <label style="font-size: 12px; color: #666;">Sety <%= opponentName %>:</label>
+                          <input type="number" name="<%= isPlayerA ? 'player_b_sets' : 'player_a_sets' %>" 
+                            value="<%= oppSets !== null ? oppSets : '' %>" min="0" max="99" placeholder="0"
+                            style="width: 60px; padding: 8px; border: 2px solid #e0e0e0; border-radius: 6px;">
+                        </div>
+                        
+                        <button type="submit" class="primary" style="padding: 8px 15px; font-size: 14px; background: #28a745;">
+                          Zapisz
+                        </button>
+                      </form>
+                    <% } else { %>
+                      <div style="display: flex; gap: 15px; align-items: center; color: #666;">
+                        <span><%= pA.name %>: <strong><%= pairResult && pairResult.player_a_sets !== null ? pairResult.player_a_sets : '-' %></strong></span>
+                        <span style="font-weight: bold;">vs</span>
+                        <span><%= pB.name %>: <strong><%= pairResult && pairResult.player_b_sets !== null ? pairResult.player_b_sets : '-' %></strong></span>
+                      </div>
+                    <% } %>
+                  </div>
+                <% } %>
+              <% } %>
+            </div>
+          <% } %>
+
+                <!-- Na punkty matches - skip score display here, show form below -->
+              <% } else { %>
+                <!-- Show regular ranking match results -->
+
+
+                <% const r = result || {}; %>
+                
+                <% if (isP1 || isP2 || match.status === 'completed') { %>
+                  <div class="result-score">
+                    <div class="score-display">
+                      <span class="score-p1"><%= r.player1_sets !== null ? r.player1_sets : '-' %></span>
+                      <span class="score-separator">:</span>
+                      <span class="score-p2"><%= r.player2_sets !== null ? r.player2_sets : '-' %></span>
+                    </div>
+                    <div class="score-confirm">
+                      <span class="<%= r.player1_confirmed ? 'confirmed' : '' %>"><%= r.player1_confirmed ? '✓' : '○' %> <%= match.p1_nickname || match.p1_name %></span>
+                      <span class="<%= r.player2_confirmed ? 'confirmed' : '' %>"><%= r.player2_confirmed ? '✓' : '○' %> <%= match.p2_nickname || match.p2_name %></span>
+                    </div>
+                  </div>
+                <% } %>
+              <% } %>
+              
+              <% const r = result || {}; %>
+              
+              <% if (match.match_type_id !== 4 && (match.event_type === 'ranked_match' ? isParticipant : (isP1 || isP2)) && match.status === 'confirmed') { %>
+                <% const myResult = match.event_type === 'ranked_match' ? myParticipation : (isP1 ? r : r); %>
+                <% if (match.event_type === 'ranked_match' ? (myParticipation?.sets_played > 0) : (r.player1_sets !== null || r.player2_sets !== null)) { %>
+                  <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
+                    <h5 style="margin-bottom: 15px; color: #555; font-weight: 500;">Potwierdzenie wyniku</h5>
+                    <% if (match.event_type === 'ranked_match') { %>
+                      <% if (!myParticipation?.result_confirmed) { %>
+                        <form action="/ranked-matches/<%= match.id %>/confirm-result" method="POST">
+                          <button type="submit" class="primary" style="background: #2e7d32;">
+                            Potwierdź wyniki
+                          </button>
+                        </form>
+                      <% } else { %>
+                        <p style="color: #2e7d32; margin-top: 10px; font-size: 14px;">
+                          ✓ Potwierdziłeś wyniki
+                        </p>
+                      <% } %>
+                    <% } else { %>
+                      <form action="/matches/<%= match.id %>/confirm-result" method="POST">
+                        <button type="submit" class="primary" style="background: #2e7d32;">
+                          <% if ((isP1 && r.player1_confirmed) || (isP2 && r.player2_confirmed)) { %>
+                            ✓ Potwierdzono
+                          <% } else { %>
+                            Potwierdź wynik
+                          <% } %>
+                        </button>
+                      </form>
+                    <% } %>
+                  </div>
+                <% } %>
+              <% } %>
+            </div>
+          <% } %>
+          
+          <% if ((match.event_type === 'ranked_match' ? isParticipant : (isP1 || isP2 || page === 'admin')) && (match.status === 'confirmed' || match.status === 'completed')) { %>
+              <div style="background:#ff0;padding:5px;margin:5px;">DEBUG: isP1=<%= isP1 %>, isP2=<%= isP2 %>, status=<%= match.status %>, type=<%= match.match_type_id %></div>
+            <% if (match.event_type === 'ranked_match' ? (myParticipation?.sets_played === 0) : true) { %>
+              <div class="card" style="margin-top: 25px;">
+                <h3 style="margin-bottom: 20px;">Wynik meczu</h3>
+                <% if (match.event_type === 'ranked_match') { %>
+                  <!-- Ranked match result form handled above -->
+                <% } else if (match.match_type_id === 4) { %>
+                  <!-- Na punkty - simplified result entry -->
+                  <% const r = result || {}; %>
+                  <% const hasResult = !!(result && (r.player1_sets !== null && r.player1_sets !== undefined && r.player1_sets !== '') || (r.player2_sets !== null && r.player2_sets !== undefined && r.player2_sets !== '')); %>
+                  <div style="background:#f0f;padding:5px;margin:5px;">DEBUG2: hasResult=<%= hasResult %>, p1_sets=<%= r.player1_sets %>, p2_sets=<%= r.player2_sets %></div>
+                  <% if (!hasResult) { %>
+                    <form action="/matches/<%= match.id %>/result" method="POST" id="result-form">
+                      <div class="result-inputs">
+                        <div class="input-group">
+                          <label>Ty (<%= match.p1_nickname || match.p1_name %>)</label>
+                          <input type="number" name="p1_sets" value="" min="0" <%= match.match_type_id !== 4 ? 'max="' + (match.sets_to_win || 2) + '"' : '' %> placeholder="0">
+                        </div>
+                        <span style="font-size: 24px; color: #aaa;">:</span>
+                        <div class="input-group">
+                          <label><%= match.p2_nickname || match.p2_name %></label>
+                          <input type="number" name="p2_sets" value="" min="0" <%= match.match_type_id !== 4 ? 'max="' + (match.sets_to_win || 2) + '"' : '' %> placeholder="0">
+                        </div>
+                      </div>
+                      <div style="text-align: center; margin-top: 20px;">
+                        <button type="submit" class="primary">Zapisz wynik</button>
+                      </div>
+                    </form>
+                  <% } else { %>
+                    <div class="result-score">
+                      <div class="score-display">
+                        <span class="score-p1"><%= r.player1_sets %></span>
+                        <span class="score-separator">:</span>
+                        <span class="score-p2"><%= r.player2_sets %></span>
+                      </div>
+                      <div class="score-confirm">
+                        <span class="<%= r.player1_confirmed ? 'confirmed' : '' %>"><%= r.player1_confirmed ? '✓' : '○' %> <%= match.p1_nickname || match.p1_name %></span>
+                        <span class="<%= r.player2_confirmed ? 'confirmed' : '' %>"><%= r.player2_confirmed ? '✓' : '○' %> <%= match.p2_nickname || match.p2_name %></span>
+                      </div>
+                    </div>
+                    <% if (!r.player1_confirmed || !r.player2_confirmed) { %>
+                      <form action="/matches/<%= match.id %>/confirm-result" method="POST">
+                        <button type="submit" class="primary" style="background: #2e7d32; margin-top: 20px;">
+                          <% if ((isP1 && r.player1_confirmed) || (isP2 && r.player2_confirmed)) { %>
+                            ✓ Potwierdzono
+                          <% } else { %>
+                            Potwierdź wynik
+                          <% } %>
+                        </button>
+                      </form>
+                    <% } %>
+                  <% } %>
+                <% } else { %>
+                  <!-- Regular ranking match -->
+                  <% const r = result || {}; %>
                   
                   <form action="/matches/<%= match.id %>/result" method="POST" id="result-form">
                     <div class="result-inputs">
@@ -318,36 +605,9 @@
                       <button type="submit" class="primary">Zapisz wynik</button>
                     </div>
                   </form>
-                  
-                  <% if (r.player1_sets !== null && r.player2_sets !== null) { %>
-                    <div style="margin-top: 25px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
-                      <h5 style="margin-bottom: 15px; color: #555; font-weight: 500;">Potwierdzenie wyniku</h5>
-                      <p style="color: #666; font-size: 14px; margin-bottom: 15px;">
-                        Oba wyniki zostały wprowadzone. Potwierdź, że zgadzasz się z wynikiem.
-                      </p>
-                      <form action="/matches/<%= match.id %>/confirm-result" method="POST">
-                        <button type="submit" class="primary" style="background: #2e7d32;">
-                          <% if ((isP1 && r.player1_confirmed) || (isP2 && r.player2_confirmed)) { %>
-                            ✓ Potwierdzono
-                          <% } else { %>
-                            Potwierdź wynik
-                          <% } %>
-                        </button>
-                      </form>
-                      <% if (r.player1_confirmed && r.player2_confirmed) { %>
-                        <p style="color: #2e7d32; margin-top: 10px; font-size: 14px;">
-                          ✓ Wynik został potwierdzony przez obu graczy. Mecz zakończony.
-                        </p>
-                      <% } else if (r.player1_confirmed || r.player2_confirmed) { %>
-                        <p style="color: #f57c00; margin-top: 10px; font-size: 14px;">
-                          Oczekiwanie na potwierdzenie przeciwnika.
-                        </p>
-                      <% } %>
-                    </div>
-                  <% } %>
-                </div>
-              <% } %>
-            </div>
+                <% } %>
+              </div>
+            <% } %>
           <% } %>
           
           <div style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 25px;">
@@ -499,27 +759,31 @@
         userSetsInput.style.borderColor = '#c62828';
         return false;
       }
+      
       if (opponentIsWinner && !isValidScore(opponentSets, userSets, setsToWin)) {
         msgDiv.innerHTML = '<span style="color: #c62828;">Nieprawidłowy wynik! Dozwolone: ' + setsToWin + ':0, ' + setsToWin + ':1</span>';
         userSetsInput.style.borderColor = '#c62828';
         return false;
       }
       
-      // Valid score
-      msgDiv.innerHTML = '<span style="color: #2e7d32;">✓ Prawidłowy wynik</span>';
+      // Check if winner has exactly setsToWin
+      const expectedWinnerSets = userIsWinner ? userSets : opponentSets;
+      const expectedLoserSets = userIsWinner ? opponentSets : userSets;
+      
+      if (expectedWinnerSets !== setsToWin) {
+        msgDiv.innerHTML = '<span style="color: #c62828;">Zwycięzca musi mieć dokładnie ' + setsToWin + ' wygranych setów!</span>';
+        userSetsInput.style.borderColor = '#c62828';
+        return false;
+      }
+      
+      if (expectedLoserSets >= setsToWin) {
+        msgDiv.innerHTML = '<span style="color: #c62828;">Przegrany nie może mieć ' + setsToWin + ' wygranych setów!</span>';
+        userSetsInput.style.borderColor = '#c62828';
+        return false;
+      }
+      
+      msgDiv.innerHTML = '<span style="color: #2e7d32;">✓ Prawidłowy wynik!</span>';
       return true;
-    }
-    
-    // Add real-time validation
-    const userSetsInput = document.getElementById('user-sets');
-    if (userSetsInput) {
-      userSetsInput.addEventListener('input', validateScore);
-    }
-    
-    // Auto-scroll chat to bottom
-    const chatContainer = document.getElementById('chat-container');
-    if (chatContainer) {
-      chatContainer.scrollTop = chatContainer.scrollHeight;
     }
   </script>
 </body>

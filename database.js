@@ -60,6 +60,7 @@ async function initDatabase() {
    db.run(`
     CREATE TABLE IF NOT EXISTS matches (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      match_type_id INTEGER DEFAULT 1,
       season_id INTEGER,
       league_id INTEGER,
       player1_id INTEGER NOT NULL,
@@ -79,6 +80,7 @@ async function initDatabase() {
       duration_hours INTEGER DEFAULT 1,
       max_players INTEGER DEFAULT 2,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (match_type_id) REFERENCES match_types(id),
       FOREIGN KEY (season_id) REFERENCES seasons(id),
       FOREIGN KEY (league_id) REFERENCES leagues(id),
       FOREIGN KEY (player1_id) REFERENCES users(id),
@@ -236,7 +238,55 @@ async function initDatabase() {
     )
   `);
 
-  // Create default admin if not exists
+  db.run(`
+    CREATE TABLE IF NOT EXISTS announcements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      content TEXT NOT NULL,
+      is_active INTEGER DEFAULT 0,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS user_dismissed_announcements (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      announcement_id INTEGER NOT NULL,
+      dismissed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+      FOREIGN KEY (announcement_id) REFERENCES announcements(id) ON DELETE CASCADE,
+      UNIQUE(user_id, announcement_id)
+    )
+  `);
+    
+  // Typy rozgrywek - jasna definicja z ID
+  db.run(`
+    CREATE TABLE IF NOT EXISTS match_types (
+      id INTEGER PRIMARY KEY,
+      name TEXT NOT NULL,
+      description TEXT,
+      icon TEXT DEFAULT '🎾',
+      color TEXT DEFAULT '#28a745',
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    )
+  `);
+  
+  // Dodaj typy rozgrywek jeśli nie istnieją
+  const matchTypesCount = db.prepare('SELECT COUNT(*) as count FROM match_types').get();
+  if (matchTypesCount.count === 0) {
+    db.run("INSERT INTO match_types (id, name, description, icon, color) VALUES (1, 'Spotkanie towarzyskie', 'Mecz towarzyski bez wynikow', '🎾', '#28a745')");
+    db.run("INSERT INTO match_types (id, name, description, icon, color) VALUES (2, 'Spotkanie punktowe', 'Rozgrywka punktowa - licza sie sety', '⭐', '#FFD700')");
+    db.run("INSERT INTO match_types (id, name, description, icon, color) VALUES (3, 'Mecz ligowy', 'Mecz rankingowy liczacy sie do ligi', '🏆', '#6f42c1')");
+    db.run("INSERT INTO match_types (id, name, description, icon, color) VALUES (4, 'Na punkty', 'Graj na punkty z kazdym, bez ligi', '🎯', '#e91e63')");
+  }
+  
+  // Migracja - dodaj kolumnę match_type_id do matches (dla istniejących rekordów)
+  try {
+    db.run("ALTER TABLE matches ADD COLUMN match_type_id INTEGER DEFAULT 1");
+  } catch (e) {}
+
   const adminExists = db.exec("SELECT * FROM users WHERE email = 'admin@gsl.pl'");
   if (adminExists.length === 0 || adminExists[0].values.length === 0) {
     const hashedPassword = bcrypt.hashSync('admin123', 10);

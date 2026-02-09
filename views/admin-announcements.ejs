@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ogłoszenia - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .dashboard-container {
+      display: flex;
+      min-height: calc(100vh - 50px);
+      background: linear-gradient(135deg, #faf9f0 0%, #f5f4e8 100%);
+    }
+    
+    .dashboard-main {
+      flex: 1;
+      padding: 25px 30px;
+    }
+    
+    .dashboard-section {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      overflow: hidden;
+      border: 1px solid #eee;
+    }
+    
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 18px 24px;
+      background: linear-gradient(135deg, #f4e917 0%, #e8dc15 100%);
+      border-bottom: 2px solid #1a1a1a;
+    }
+    
+    .section-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a1a;
+      letter-spacing: 0.5px;
+    }
+    
+    .content {
+      padding: 20px;
+    }
+    
+    .announcements-list {
+      margin-bottom: 30px;
+    }
+    
+    .announcement-item {
+      background: #f8f9fa;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 15px;
+      border-left: 4px solid #f4e917;
+    }
+    
+    .announcement-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+    
+    .announcement-title {
+      font-size: 18px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+    
+    .announcement-status {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .announcement-status.active {
+      background: #d4edda;
+      color: #155724;
+    }
+    
+    .announcement-status.inactive {
+      background: #f8d7da;
+      color: #721c24;
+    }
+    
+    .announcement-content {
+      color: #555;
+      line-height: 1.6;
+      margin-bottom: 15px;
+    }
+    
+    .announcement-meta {
+      display: flex;
+      gap: 15px;
+      font-size: 12px;
+      color: #888;
+    }
+    
+    .announcement-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 15px;
+    }
+    
+    .btn {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-size: 14px;
+    }
+    
+    .btn-primary {
+      background: #f4e917;
+      color: #1a1a1a;
+      border: 2px solid #1a1a1a;
+    }
+    
+    .btn-primary:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+    }
+    
+    .btn-danger {
+      background: #dc3545;
+      color: white;
+      border: 2px solid #dc3545;
+    }
+    
+    .btn-danger:hover {
+      background: #c82333;
+      border-color: #c82333;
+    }
+    
+    .btn-success {
+      background: #28a745;
+      color: white;
+      border: 2px solid #28a745;
+    }
+    
+    .btn-success:hover {
+      background: #218838;
+      border-color: #218838;
+    }
+    
+    .form-group {
+      margin-bottom: 15px;
+    }
+    
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #555;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    
+    .form-group input,
+    .form-group textarea,
+    .form-group select {
+      width: 100%;
+      padding: 10px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      font-size: 14px;
+      transition: border-color 0.3s ease;
+    }
+    
+    .form-group input:focus,
+    .form-group textarea:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #f4e917;
+    }
+    
+    .form-group textarea {
+      resize: vertical;
+      min-height: 150px;
+    }
+    
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 50px;
+      height: 24px;
+    }
+    
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+    
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-color: #ccc;
+      transition: 0.4s;
+      border-radius: 24px;
+    }
+    
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: 0.4s;
+      border-radius: 50%;
+    }
+    
+    input:checked + .slider {
+      background-color: #28a745;
+    }
+    
+    input:checked + .slider:before {
+      transform: translateX(26px);
+    }
+  </style>
+</head>
+<body>
+  <%- include('partials/header', { page: 'admin' }) %>
+
+  <div class="dashboard-container">
+    <aside class="sidebar">
+      <%- include('partials/sidebar', { user, season, page: 'admin' }) %>
+    </aside>
+
+    <main class="dashboard-main">
+      <div class="dashboard-section">
+        <div class="section-header">
+          <h2>Zarządzanie Ogłoszeniami</h2>
+        </div>
+        
+        <div class="content">
+          <!-- Dodaj nowe ogłoszenie -->
+          <div style="margin-bottom: 40px; padding: 20px; background: #f8f9fa; border-radius: 10px;">
+            <h3 style="margin-bottom: 20px; color: #1a1a1a;">Dodaj nowe ogłoszenie</h3>
+            <form action="/admin/announcements" method="POST">
+              <div class="form-group">
+                <label for="title">Tytuł</label>
+                <input type="text" id="title" name="title" required placeholder="Wprowadź tytuł ogłoszenia">
+              </div>
+              
+              <div class="form-group">
+                <label for="content">Treść</label>
+                <textarea id="content" name="content" required placeholder="Wprowadź treść ogłoszenia"></textarea>
+              </div>
+              
+              <div class="form-group">
+                <label for="is_active">Aktywne</label>
+                <select id="is_active" name="is_active">
+                  <option value="0">Nie</option>
+                  <option value="1">Tak</option>
+                </select>
+              </div>
+              
+              <button type="submit" class="btn btn-primary">Dodaj ogłoszenie</button>
+            </form>
+          </div>
+
+          <!-- Lista ogłoszeń -->
+          <div class="announcements-list">
+            <h3 style="margin-bottom: 20px; color: #1a1a1a;">Aktualne ogłoszenia</h3>
+            
+            <% if (announcements.length === 0) { %>
+              <p style="text-align: center; color: #888; padding: 40px;">Brak ogłoszeń</p>
+            <% } else { %>
+              <% announcements.forEach(announcement => { %>
+                <div class="announcement-item">
+                  <div class="announcement-header">
+                    <h4 class="announcement-title"><%= announcement.title %></h4>
+                    <span class="announcement-status <%= announcement.is_active ? 'active' : 'inactive' %>">
+                      <%= announcement.is_active ? 'Aktywne' : 'Nieaktywne' %>
+                    </span>
+                  </div>
+                  
+                  <div class="announcement-content">
+                    <%= announcement.content %>
+                  </div>
+                  
+                  <div class="announcement-meta">
+                    <span>Dodane: <%= new Date(announcement.created_at).toLocaleString('pl-PL') %></span>
+                    <% if (announcement.created_at !== announcement.updated_at) { %>
+                      <span>Edytowane: <%= new Date(announcement.updated_at).toLocaleString('pl-PL') %></span>
+                    <% } %>
+                  </div>
+                  
+                  <div class="announcement-actions">
+                    <!-- Edycja -->
+                    <button class="btn btn-primary" onclick="document.getElementById('edit-form-<%= announcement.id %>').style.display = 'block'">
+                      Edytuj
+                    </button>
+                    
+                    <!-- Aktywacja/deaktywacja -->
+                    <form action="/admin/announcements/<%= announcement.id %>/toggle" method="POST" style="display: inline;">
+                      <button type="submit" class="btn btn-success">
+                        <%= announcement.is_active ? 'Deaktywuj' : 'Aktywuj' %>
+                      </button>
+                    </form>
+                    
+                    <!-- Usunięcie -->
+                    <form action="/admin/announcements/<%= announcement.id %>/delete" method="POST" style="display: inline;" onsubmit="return confirm('Czy na pewno chcesz usunąć to ogłoszenie?')">
+                      <button type="submit" class="btn btn-danger">
+                        Usuń
+                      </button>
+                    </form>
+                  </div>
+                  
+                  <!-- Formularz edycji -->
+                  <div id="edit-form-<%= announcement.id %>" style="display: none; margin-top: 20px; padding: 20px; background: #fff; border-radius: 8px;">
+                    <h4 style="margin-bottom: 15px; color: #1a1a1a;">Edytuj ogłoszenie</h4>
+                    <form action="/admin/announcements/<%= announcement.id %>/edit" method="POST">
+                      <div class="form-group">
+                        <label for="edit-title-<%= announcement.id %>">Tytuł</label>
+                        <input type="text" id="edit-title-<%= announcement.id %>" name="title" value="<%= announcement.title %>" required>
+                      </div>
+                      
+                      <div class="form-group">
+                        <label for="edit-content-<%= announcement.id %>">Treść</label>
+                        <textarea id="edit-content-<%= announcement.id %>" name="content" required><%= announcement.content %></textarea>
+                      </div>
+                      
+                      <div class="form-group">
+                        <label for="edit-is_active-<%= announcement.id %>">Aktywne</label>
+                        <select id="edit-is_active-<%= announcement.id %>" name="is_active">
+                          <option value="0" <%= !announcement.is_active ? 'selected' : '' %>>Nie</option>
+                          <option value="1" <%= announcement.is_active ? 'selected' : '' %>>Tak</option>
+                        </select>
+                      </div>
+                      
+                      <div style="display: flex; gap: 10px;">
+                        <button type="submit" class="btn btn-primary">Zapisz zmiany</button>
+                        <button type="button" class="btn btn-danger" onclick="document.getElementById('edit-form-<%= announcement.id %>').style.display = 'none'">
+                          Anuluj
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              <% }); %>
+            <% } %>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <%- include('partials/footer') %>
+  <script>
+    // Auto-close edit forms when clicking outside
+    document.addEventListener('click', function(event) {
+      const editForms = document.querySelectorAll('[id^="edit-form-"]');
+      editForms.forEach(form => {
+        if (!form.contains(event.target) && !event.target.closest('[onclick*="edit-form-"]')) {
+          form.style.display = 'none';
+        }
+      });
+    });
+  </script>
+</body>
+</html>

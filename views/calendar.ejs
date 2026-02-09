@@ -133,6 +133,16 @@
       background: #6f42c1;
     }
     
+    .match-indicator.ranked {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+      color: #1a1a1a;
+      box-shadow: 0 2px 6px rgba(255, 215, 0, 0.4);
+    }
+    
+    .match-indicator.points {
+      background: #e91e63;
+    }
+    
     .match-details-modal {
       display: none;
       position: fixed;
@@ -267,6 +277,11 @@
     .match-type.ranking {
       background: #e2d9f3;
       color: #4a148c;
+    }
+    
+    .match-type.points {
+      background: #fce4ec;
+      color: #c2185b;
     }
     
     .match-status {
@@ -461,8 +476,160 @@
       }
     }
   </style>
+  <style>
+    /* Announcement Modal */
+    .announcement-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.7);
+      z-index: 2000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    .announcement-modal.active {
+      display: flex;
+    }
+    
+    .announcement-content {
+      background: #fff;
+      border-radius: 15px;
+      padding: 30px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      position: relative;
+    }
+    
+    .announcement-close {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      width: 35px;
+      height: 35px;
+      border-radius: 50%;
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+    }
+    
+    .announcement-close:hover {
+      background: #c82333;
+    }
+    
+    .announcement-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 15px;
+      padding-right: 40px;
+    }
+    
+    .announcement-body {
+      font-size: 16px;
+      line-height: 1.6;
+      color: #333;
+      margin-bottom: 20px;
+    }
+    
+    .announcement-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 15px;
+      border-top: 2px solid #f4e917;
+    }
+    
+    .announcement-date {
+      font-size: 14px;
+      color: #666;
+    }
+    
+    .announcement-dont-show {
+      font-size: 14px;
+      color: #333;
+    }
+    
+    .announcement-btn {
+      padding: 10px 25px;
+      background: #f4e917;
+      color: #1a1a1a;
+      border: 2px solid #1a1a1a;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    
+    .announcement-btn:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+    }
+    
+    @media (max-width: 768px) {
+      .announcement-content {
+        padding: 20px;
+      }
+      
+      .announcement-title {
+        font-size: 20px;
+      }
+      
+      .announcement-body {
+        font-size: 15px;
+      }
+      
+      .announcement-footer {
+        flex-direction: column;
+        gap: 15px;
+        align-items: flex-start;
+      }
+    }
+  </style>
 </head>
 <body>
+  <% if (activeAnnouncement) { %>
+  <div class="announcement-modal active" id="announcementModal">
+    <div class="announcement-content">
+      <button class="announcement-close" onclick="document.getElementById('announcementModal').classList.remove('active')">×</button>
+      <h3 class="announcement-title"><%= activeAnnouncement.title %></h3>
+      <div class="announcement-body">
+        <%= activeAnnouncement.content %>
+      </div>
+      <div class="announcement-footer">
+        <span class="announcement-date">
+          <%= new Date(activeAnnouncement.created_at).toLocaleDateString('pl-PL', { 
+            year: 'numeric', 
+            month: 'long', 
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit'
+          }) %>
+        </span>
+        <label class="announcement-dont-show">
+          <input type="checkbox" id="dontShowAgain"> Nie pokazuj więcej
+        </label>
+        <button class="announcement-btn" onclick="closeAnnouncement()">
+          Zamknij
+        </button>
+      </div>
+    </div>
+  </div>
+  <% } %>
+  
   <%- include('partials/header') %>
   
   <div class="dashboard-container">
@@ -534,13 +701,56 @@
             <div class="calendar-day <%= isToday ? 'today' : '' %>" onclick="showDayMatches('<%= dateKey %>', <%= day %>, <%= month %>, <%= year %>)">
               <div class="day-number"><%= day %></div>
               <div class="day-matches">
-                <% dayMatches.forEach(match => { 
-                  const indicatorClass = match.is_ranking ? 'ranking' : 'friendly';
+                <% dayMatches.forEach(match => {
+                  let indicatorClass = '';
                   let indicatorContent = '';
-                  if (!match.is_ranking && match.status === 'open') {
-                    const playersJoined = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
-                    const opponentsNeeded = (match.max_players || 2) - playersJoined;
-                    if (opponentsNeeded > 0) indicatorContent = opponentsNeeded;
+                  
+                  // Use match_type_id if available, otherwise fall back to old logic
+                  const matchTypeId = match.match_type_id;
+                  
+                  if (matchTypeId) {
+                    // New match type system
+                    switch(matchTypeId) {
+                      case 1: // Spotkanie towarzyskie
+                        indicatorClass = 'friendly';
+                        break;
+                      case 2: // Spotkanie punktowe
+                        indicatorClass = 'ranked';
+                        break;
+                      case 3: // Mecz ligowy
+                        indicatorClass = 'ranking';
+                        break;
+                      case 4: // Na punkty
+                        indicatorClass = 'points';
+                        break;
+                      default:
+                        indicatorClass = 'friendly';
+                    }
+                    
+                    // Show number of players needed for open matches
+                    if (match.status === 'open') {
+                      // For "Na punkty" (match_type_id = 4) and other non-ranked matches, calculate from player IDs
+                      const playersJoined = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
+                      const opponentsNeeded = (match.max_players || 2) - playersJoined;
+                      if (opponentsNeeded > 0) {
+                        indicatorContent = opponentsNeeded;
+                      }
+                    }
+                  } else {
+                    // Legacy logic for backward compatibility
+                    if (match.event_type === 'ranked_match') {
+                      indicatorClass = 'ranked';
+                      if (match.status === 'open' && match.current_players < match.max_players) {
+                        indicatorContent = (match.max_players - match.current_players);
+                      }
+                    } else {
+                      indicatorClass = match.is_ranking ? 'ranking' : 'friendly';
+                      if (!match.is_ranking && match.status === 'open') {
+                        const playersJoined = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
+                        const opponentsNeeded = (match.max_players || 2) - playersJoined;
+                        if (opponentsNeeded > 0) indicatorContent = opponentsNeeded;
+                      }
+                    }
                   }
                 %>
                   <span class="match-indicator <%= indicatorClass %>"><%= indicatorContent %></span>
@@ -549,7 +759,7 @@
             </div>
         <%
           }
-          
+           
           // Next month days to fill the grid
           const totalCells = startDayOfWeek + daysInMonth;
           const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
@@ -570,7 +780,11 @@
         </div>
         <div class="legend-item">
           <div class="legend-color" style="background: #6f42c1;"></div>
-          <span>Mecz rankingowy</span>
+          <span>Mecz ligowy</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-color" style="background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);"></div>
+          <span>Rozgrywka punktowa</span>
         </div>
       </div>
     </main>
@@ -591,6 +805,24 @@
 
   <script>
     const matchesData = <%- JSON.stringify(matches) %>;
+    
+    function closeAnnouncement() {
+      const dontShowAgain = document.getElementById('dontShowAgain').checked;
+      const announcementId = <%= activeAnnouncement ? activeAnnouncement.id : 'null' %>;
+      
+      if (dontShowAgain && announcementId) {
+        fetch(`/announcements/${announcementId}/dismiss`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          }
+        }).catch(error => {
+          console.error('Error dismissing announcement:', error);
+        });
+      }
+      
+      document.getElementById('announcementModal').classList.remove('active');
+    }
     
     function changeMonth(direction) {
       const currentMonth = <%= month %>;
@@ -657,37 +889,80 @@
             const endDate = new Date(matchDate.getTime() + match.duration_hours * 60 * 60 * 1000);
             const endHours = endDate.getHours().toString().padStart(2, '0');
             const endMinutes = endDate.getMinutes().toString().padStart(2, '0');
-            timeDisplay = `${hours}:${minutes}-${endHours}:${endMinutes}`;
+            timeDisplay += ` - ${endHours}:${endMinutes}`;
           }
           
-          const player1 = match.p1_nickname || `${match.p1_name} ${match.p1_surname}`;
-          const player2 = match.p2_nickname || (match.p2_name ? `${match.p2_name} ${match.p2_surname}` : 'Oczekuje na przeciwnika');
+          // Determine match type - use match_type_id for all matches
+          let matchType = 'Mecz';
+          let matchClass = '';
           
-          const matchType = match.is_ranking ? 'ranking' : 'friendly';
-          const matchTypeText = match.is_ranking ? 'Rankingowy' : 'Towarzyski';
-          const separator = match.is_ranking ? 'vs' : '+';
+          // Check match_type_id for all matches
+          if (match.match_type_id === 4) {
+            matchType = 'Na punkty';
+            matchClass = 'points';
+          } else if (match.event_type === 'ranked_match') {
+            if (match.match_type_id === 2) {
+              matchType = 'Rozgrywka punktowa';
+            } else if (match.match_type_id === 3) {
+              matchType = 'Mecz ligowy';
+            } else {
+              matchType = 'Spotkanie towarzyskie';
+            }
+          } else {
+            matchType = match.is_ranking ? 'Mecz rankingowy' : 'Mecz towarzyski';
+            matchClass = match.is_ranking ? '' : 'friendly';
+          }
           
-          const statusText = match.status === 'open' ? 'Otwarty' :
-                            match.status === 'confirmed' ? 'Potwierdzony' :
-                            match.status;
+          // Build player names
+          let playersHtml = '';
+          if (match.event_type === 'ranked_match') {
+            // For ranked matches, show creator name
+            playersHtml = `<strong>Organizator:</strong> ${match.creator_name} ${match.creator_surname}`;
+            
+            // Add current players count
+            const currentPlayers = match.current_players || 0;
+            const maxPlayers = match.max_players || 2;
+            playersHtml += `<br><span style="color: #666;">(${currentPlayers}/${maxPlayers} graczy dołączyło)</span>`;
+          } else {
+            // For regular matches
+            const player1 = match.p1_nickname || `${match.p1_name} ${match.p1_surname}`;
+            const player2 = match.p2_nickname || `${match.p2_name} ${match.p2_surname}`;
+            
+            if (match.player1_id) {
+              playersHtml = player1;
+            }
+            if (match.player2_id) {
+              if (playersHtml) playersHtml += ' vs ';
+              playersHtml += player2;
+            }
+            
+            if (!match.player1_id && !match.player2_id) {
+              playersHtml = '<em>Oczekiwanie na graczy...</em>';
+            }
+          }
           
-          let opponentsInfo = '';
-          if (!match.is_ranking && match.status === 'open') {
-            const playersJoined = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id).length;
-            const opponentsNeeded = (match.max_players || 2) - playersJoined;
-            opponentsInfo = opponentsNeeded > 0 ? `<span style="background:#28a745;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:8px;">+${opponentsNeeded}</span>` : `<span style="background:#2e7d32;color:#fff;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;margin-left:8px;">✓</span>`;
+          // Build match info
+          let matchInfoHtml = '';
+          matchInfoHtml += `<span class="match-type ${matchClass}">${matchType}</span>`;
+          matchInfoHtml += `<span class="match-status ${match.status}">${match.status === 'open' ? 'Otwarty' : 'Zatwierdzony'}</span>`;
+          
+          // Add view button
+          let btnHtml = '';
+          if (match.event_type === 'ranked_match') {
+            btnHtml = `<a href="/ranked-matches/${match.id}" class="btn-view">Zobacz</a>`;
+          } else {
+            btnHtml = `<a href="/matches/${match.id}" class="btn-view">Zobacz</a>`;
           }
           
           const matchHtml = `
-            <div class="match-item ${matchType}">
+            <div class="match-item ${matchClass}">
               <div class="match-row">
                 <div class="match-time">${timeDisplay}</div>
-                <div class="match-players">${player1} ${separator} ${player2}${opponentsInfo}</div>
+                <div class="match-players">${playersHtml}</div>
+                ${btnHtml}
               </div>
               <div class="match-info">
-                <span class="match-type ${matchType}">${matchTypeText}</span>
-                <span class="match-status ${match.status}">${statusText}</span>
-                <a href="/matches/${match.id}" class="btn-view">Szczegóły</a>
+                ${matchInfoHtml}
               </div>
             </div>
           `;
@@ -709,6 +984,35 @@
         closeModal();
       }
     });
+    
+    // Close on escape key
+    document.addEventListener('keydown', function(e) {
+      if (e.key === 'Escape') {
+        closeModal();
+      }
+    });
+    
+    // Check for notifications periodically
+    function checkNotifications() {
+      fetch('/api/notifications/count')
+        .then(response => response.json())
+        .then(data => {
+          const badge = document.getElementById('notification-badge');
+          if (badge) {
+            badge.textContent = data.count;
+            badge.style.display = data.count > 0 ? 'block' : 'none';
+          }
+        })
+        .catch(error => {
+          console.error('Error checking notifications:', error);
+        });
+    }
+    
+    // Check notifications every 30 seconds
+    setInterval(checkNotifications, 30000);
+    
+    // Initial notification check
+    checkNotifications();
   </script>
 </body>
 </html>

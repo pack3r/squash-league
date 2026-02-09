@@ -6,6 +6,107 @@
   <title>Dashboard - GSL</title>
   <link rel="stylesheet" href="/styles.css">
   <style>
+    /* Announcement Modal */
+    .announcement-modal {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      z-index: 1000;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    
+    .announcement-modal.active {
+      display: flex;
+    }
+    
+    .announcement-content {
+      background: white;
+      border-radius: 15px;
+      padding: 30px;
+      max-width: 600px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      position: relative;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+      border: 4px solid #f4e917;
+    }
+    
+    .announcement-close {
+      position: absolute;
+      top: 15px;
+      right: 15px;
+      width: 30px;
+      height: 30px;
+      background: #f4e917;
+      color: #1a1a1a;
+      border: 2px solid #1a1a1a;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+    
+    .announcement-close:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+      transform: rotate(90deg);
+    }
+    
+    .announcement-title {
+      font-size: 24px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 20px;
+      padding-bottom: 15px;
+      border-bottom: 2px solid #f4e917;
+    }
+    
+    .announcement-body {
+      font-size: 16px;
+      line-height: 1.8;
+      color: #555;
+      margin-bottom: 25px;
+    }
+    
+    .announcement-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 15px;
+      border-top: 1px solid #eee;
+    }
+    
+    .announcement-date {
+      font-size: 12px;
+      color: #888;
+    }
+    
+    .announcement-btn {
+      background: #f4e917;
+      color: #1a1a1a;
+      border: 2px solid #1a1a1a;
+      padding: 10px 25px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    
+    .announcement-btn:hover {
+      background: #1a1a1a;
+      color: #f4e917;
+    }
     /* Dashboard - Subtle Jersey Theme */
     .dashboard-container {
       display: flex;
@@ -311,6 +412,39 @@
 <body>
   <%- include('partials/header', { page: 'dashboard' }) %>
 
+  <!-- Announcement Modal -->
+  <% if (activeAnnouncement) { %>
+    <div class="announcement-modal active" id="announcementModal">
+      <div class="announcement-content">
+        <button class="announcement-close" onclick="document.getElementById('announcementModal').classList.remove('active')">×</button>
+        <h3 class="announcement-title"><%= activeAnnouncement.title %></h3>
+        <div class="announcement-body">
+          <%= activeAnnouncement.content %>
+        </div>
+        <div class="announcement-footer">
+          <span class="announcement-date">
+            <%= new Date(activeAnnouncement.created_at).toLocaleDateString('pl-PL', { 
+              year: 'numeric', 
+              month: 'long', 
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit'
+            }) %>
+          </span>
+          <div style="display: flex; align-items: center; gap: 15px;">
+            <label style="display: flex; align-items: center; gap: 5px; font-size: 14px; color: #666;">
+              <input type="checkbox" id="dontShowAgain" style="width: 18px; height: 18px; cursor: pointer;">
+              Nie pokazuj więcej
+            </label>
+            <button class="announcement-btn" onclick="closeAnnouncement()">
+              Zamknij
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  <% } %>
+
   <div class="dashboard-container">
     <!-- Sidebar -->
     <aside class="sidebar">
@@ -406,6 +540,31 @@
       <% } %>
     </main>
   </div>
+
+  <% if (activeAnnouncement) { %>
+  <script>
+    function closeAnnouncement() {
+      const dontShowAgain = document.getElementById('dontShowAgain');
+      if (dontShowAgain.checked) {
+        fetch('/announcements/<%= activeAnnouncement.id %>/dismiss', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+        }).then(response => {
+          if (response.ok) {
+            document.getElementById('announcementModal').classList.remove('active');
+          }
+        }).catch(error => {
+          console.error('Error dismissing announcement:', error);
+          document.getElementById('announcementModal').classList.remove('active');
+        });
+      } else {
+        document.getElementById('announcementModal').classList.remove('active');
+      }
+    }
+  </script>
+  <% } %>
 
   <%- include('partials/footer') %>
 </body>

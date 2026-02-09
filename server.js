@@ -238,7 +238,30 @@ app.get('/dashboard', requireAuth, (req, res) => {
 
   const notifications = db().prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC').all(user.id);
   
-  res.render('dashboard', { user, season, myMatches, openMatches, notifications, page: 'dashboard' });
+  // Get active announcement for current user (created in last 24h and not dismissed)
+  const activeAnnouncement = db().prepare(`
+    SELECT a.* FROM announcements a
+    WHERE a.is_active = 1
+    AND a.created_at > datetime('now', '-24 hours')
+    AND NOT EXISTS (
+      SELECT 1 FROM user_dismissed_announcements d 
+      WHERE d.announcement_id = a.id AND d.user_id = ?
+    )
+    ORDER BY a.created_at DESC
+    LIMIT 1
+  `).get(user.id);
+  
+  res.render('dashboard', { user, season, myMatches, openMatches, notifications, activeAnnouncement, page: 'dashboard' });
+});
+
+// Dismiss announcement
+app.post('/announcements/:id/dismiss', requireAuth, (req, res) => {
+  const user = getUser(req.session.userId);
+  const announcementId = parseInt(req.params.id);
+  
+  db().prepare('INSERT OR IGNORE INTO user_dismissed_announcements (announcement_id, user_id) VALUES (?, ?)').run(announcementId, user.id);
+  
+  res.json({ success: true });
 });
 
 app.get('/leagues', requireAuth, (req, res) => {
@@ -392,29 +415,31 @@ app.post('/matches/new', requireAuth, (req, res) => {
   
   // Allow friendly matches without a season
   const isRanking = is_ranking ? 1 : 0;
+  const isPoints = match_type === 'points';
   const isFriendly = match_type === 'friendly' ? 1 : 0;
   
-  if (isRanking && !season) {
+  // Points matches don't require a season
+  if ((isRanking || isPoints) && !season) {
     return res.render('match-new', {
       season: getCurrentSeason(),
       user,
-      error: 'Brak aktywnego sezonu. Tylko mecze towarzyskie mogą być tworzone bez sezonu.',
+      error: 'Brak aktywnego sezonu. Tylko mecze towarzyskie moga byc tworzone bez sezonu.',
       page: 'new-match'
     });
   }
   
   try {
-    const seasonId = isRanking && season ? season.id : null;
-    const leagueId = isRanking && season ? season.league_id : null;
+    const seasonId = (isRanking || isPoints) && season ? season.id : null;
+    const leagueId = (isRanking || isPoints) && season ? season.league_id : null;
     const duration = duration_hours ? parseInt(duration_hours) : 1;
     const maxP = max_players ? parseInt(max_players) : 2;
     
     db().prepare(`
       INSERT INTO matches (
-        season_id, league_id, player1_id, proposed_datetime,
+        match_type_id, season_id, league_id, player1_id, proposed_datetime,
         sets_to_win, points_per_set, is_ranking, duration_hours, max_players
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `).run(seasonId, leagueId, user.id, proposed_datetime, sets_to_win || 2, points_per_set || 11, isRanking, duration, maxP);
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(isPoints ? 4 : (isRanking ? 3 : 1), seasonId, leagueId, user.id, proposed_datetime, sets_to_win || 2, points_per_set || 11, isRanking || isPoints ? 1 : 0, duration, maxP);
     
     res.redirect('/dashboard');
   } catch (err) {
@@ -499,12 +524,27 @@ app.get('/calendar', requireAuth, (req, res) => {
   const notifications = db().prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC').all(req.session.userId);
   const season = getCurrentSeason();
   
+  // Get active announcement
+  const user = getUser(req.session.userId);
+  const activeAnnouncement = db().prepare(`
+    SELECT a.* FROM announcements a
+    WHERE a.is_active = 1
+    AND a.created_at > datetime('now', '-24 hours')
+    AND NOT EXISTS (
+      SELECT 1 FROM user_dismissed_announcements d 
+      WHERE d.announcement_id = a.id AND d.user_id = ?
+    )
+    ORDER BY a.created_at DESC
+    LIMIT 1
+  `).get(user.id);
+  
   res.render('calendar', {
     matches,
     year: parseInt(year),
     month: parseInt(month),
     notifications,
     season,
+    activeAnnouncement,
     user: getUser(req.session.userId),
     page: 'calendar'
   });
@@ -844,6 +884,45 @@ app.post('/matches/:id/message', requireAuth, (req, res) => {
   res.redirect(`/matches/${req.params.id}`);
 });
 
+
+// Save pair result for "Na punkty" matches
+app.post('/matches/:id/pair-result', requireAuth, (req, res) => {
+  const match = db().prepare('SELECT * FROM matches WHERE id = ?').get(req.params.id);
+  if (!match || match.match_type_id !== 4) {
+    return res.status(400).send('Invalid match type');
+  }
+
+  const { player_a_id, player_b_id, player_a_sets, player_b_sets } = req.body;
+
+  // Check if user is one of the players
+  const userId = req.session.userId;
+  const playerIds = [match.player1_id, match.player2_id, match.player3_id, match.player4_id].filter(id => id);
+  if (!playerIds.includes(userId)) {
+    return res.status(403).send('Not authorized');
+  }
+
+  // Convert empty strings to null
+  const pSets = player_a_sets === '' || player_a_sets === undefined ? null : parseInt(player_a_sets);
+  const oppSets = player_b_sets === '' || player_b_sets === undefined ? null : parseInt(player_b_sets);
+
+  // Upsert the pair result
+  const existing = db().prepare(
+    'SELECT * FROM match_pair_results WHERE match_id = ? AND player_a_id = ? AND player_b_id = ?'
+  ).get(match.id, parseInt(player_a_id), parseInt(player_b_id));
+
+  if (existing) {
+    db().prepare(
+      'UPDATE match_pair_results SET player_a_sets = ?, player_b_sets = ? WHERE id = ?'
+    ).run(pSets, oppSets, existing.id);
+  } else {
+    db().prepare(
+      'INSERT INTO match_pair_results (match_id, player_a_id, player_b_id, player_a_sets, player_b_sets) VALUES (?, ?, ?, ?, ?)'
+    ).run(match.id, parseInt(player_a_id), parseInt(player_b_id), pSets, oppSets);
+  }
+
+  res.redirect(`/matches/${match.id}`);
+});
+
 // API endpoint for polling messages (live chat)
 app.get('/api/messages/:matchId', requireAuth, (req, res) => {
   const after = parseInt(req.query.after) || 0;
@@ -1098,6 +1177,40 @@ app.post('/admin/join-requests/:id/approve', requireAdmin, (req, res) => {
 app.post('/admin/join-requests/:id/reject', requireAdmin, (req, res) => {
   db().prepare('UPDATE join_requests SET status = ? WHERE id = ?').run('rejected', req.params.id);
   res.redirect('/admin/join-requests');
+});
+
+// Admin - Announcements
+app.get('/admin/announcements', requireAdmin, (req, res) => {
+  const announcements = db().prepare('SELECT * FROM announcements ORDER BY created_at DESC').all();
+  const notifications = db().prepare('SELECT * FROM notifications WHERE user_id = ? ORDER BY created_at DESC').all(req.session.userId);
+  const season = getCurrentSeason();
+  res.render('admin-announcements', { announcements, notifications, season, user: getUser(req.session.userId), page: 'admin' });
+});
+
+app.post('/admin/announcements', requireAdmin, (req, res) => {
+  const { title, content, is_active } = req.body;
+  db().prepare('INSERT INTO announcements (title, content, is_active) VALUES (?, ?, ?)').run(title, content, is_active === '1' ? 1 : 0);
+  res.redirect('/admin/announcements');
+});
+
+app.post('/admin/announcements/:id/toggle', requireAdmin, (req, res) => {
+  const announcement = db().prepare('SELECT * FROM announcements WHERE id = ?').get(req.params.id);
+  if (announcement) {
+    db().prepare('UPDATE announcements SET is_active = ? WHERE id = ?').run(announcement.is_active ? 0 : 1, req.params.id);
+  }
+  res.redirect('/admin/announcements');
+});
+
+app.post('/admin/announcements/:id/edit', requireAdmin, (req, res) => {
+  const { title, content, is_active } = req.body;
+  db().prepare('UPDATE announcements SET title = ?, content = ?, is_active = ?, updated_at = datetime("now") WHERE id = ?').run(title, content, is_active === '1' ? 1 : 0, req.params.id);
+  res.redirect('/admin/announcements');
+});
+
+app.post('/admin/announcements/:id/delete', requireAdmin, (req, res) => {
+  db().prepare('DELETE FROM announcements WHERE id = ?').run(req.params.id);
+  db().prepare('DELETE FROM user_dismissed_announcements WHERE announcement_id = ?').run(req.params.id);
+  res.redirect('/admin/announcements');
 });
 
 // Admin - Leagues

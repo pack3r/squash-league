@@ -6,6 +6,13 @@
   <title>Nowy mecz - GSL</title>
   <link rel="stylesheet" href="/styles.css">
   <style>
+    .gold-border {
+      border-color: #FFD700 !important;
+    }
+    .gold-bg {
+      background: linear-gradient(135deg, #fffef5 0%, #fff9e6 100%) !important;
+      border-color: #FFD700 !important;
+    }
     .dashboard-container {
       display: flex;
       min-height: calc(100vh - 50px);
@@ -343,17 +350,24 @@
             <!-- Match type selector -->
             <div class="match-type-selector">
               <div class="match-type-option">
-                <input type="radio" name="match_type" id="type_friendly" value="friendly" checked>
-                <label for="type_friendly">
+                <input type="radio" name="match_type" id="type_friendly" value="friendly" checked onchange="updateFormVisibility()">
+                <label for="type_friendly" class="match-type-label">
                   <h3>🏸 Mecz towarzyski</h3>
-                  <p>Dla zabawy, bez wyników</p>
+                  <p>Dla zabawy, bez wynikow</p>
+                </label>
+              </div>
+              <div class="match-type-option" id="pointsOption">
+                <input type="radio" name="match_type" id="type_points" value="points" onchange="updateFormVisibility()">
+                <label for="type_points" class="match-type-label">
+                  <h3>🎯 Na punkty</h3>
+                  <p>Graj na punkty z kazdym</p>
                 </label>
               </div>
               <div class="match-type-option" id="rankingOption">
-                <input type="radio" name="match_type" id="type_ranking" value="ranking">
-                <label for="type_ranking" id="rankingLabel">
+                <input type="radio" name="match_type" id="type_ranking" value="ranking" onchange="updateFormVisibility()">
+                <label for="type_ranking" id="rankingLabel" class="match-type-label">
                   <h3>🏆 Mecz rankingowy</h3>
-                  <p>Liczy się do ligi</p>
+                  <p>Liczy sie do ligi</p>
                 </label>
               </div>
             </div>
@@ -397,7 +411,7 @@
               <small>Ile czasu potrzebujesz na kort?</small>
             </div>
             
-            <!-- Max players - only for friendly matches -->
+            <!-- Max players -->
             <div class="form-group" id="maxPlayersGroup">
               <label>Liczba graczy</label>
               <div class="max-players-options">
@@ -438,7 +452,7 @@
             </div>
             
             <div class="form-actions">
-              <button type="submit" class="btn-primary">Utwórz mecz</button>
+              <button type="submit" class="btn-primary" id="submitBtn">Utwórz mecz</button>
               <a href="/dashboard" class="btn-secondary">Anuluj</a>
             </div>
           </form>
@@ -456,6 +470,7 @@
     // Show/hide ranking options based on match type
     const typeFriendly = document.getElementById('type_friendly');
     const typeRanking = document.getElementById('type_ranking');
+    const typePoints = document.getElementById('type_points');
     const rankingSection = document.getElementById('rankingSection');
     const maxPlayersGroup = document.getElementById('maxPlayersGroup');
     const rankingOption = document.getElementById('rankingOption');
@@ -465,15 +480,22 @@
     const userInLeague = <%= user && user.season_id ? 'true' : 'false' %>;
     
     function updateFormVisibility() {
-      if (typeRanking.checked) {
+      // Points matches show max_players like friendly, but without ranking section
+    if (typePoints.checked) {
+      rankingSection.classList.remove('visible');
+      maxPlayersGroup.style.display = 'block';
+    } else if (typeRanking.checked) {
         rankingSection.classList.add('visible');
         maxPlayersGroup.style.display = 'none';
         // For ranking, set is_ranking
-        const input = document.createElement('input');
-        input.type = 'hidden';
-        input.name = 'is_ranking';
-        input.value = 'true';
-        document.getElementById('matchForm').appendChild(input);
+        let input = document.querySelector('input[name="is_ranking"]');
+        if (!input) {
+          input = document.createElement('input');
+          input.type = 'hidden';
+          input.name = 'is_ranking';
+          input.value = 'true';
+          document.getElementById('matchForm').appendChild(input);
+        }
       } else {
         rankingSection.classList.remove('visible');
         maxPlayersGroup.style.display = 'block';
@@ -484,6 +506,8 @@
     }
     
     // Check if user can create ranking matches
+    // Disable ranking and points for users not in league
+    const canCreatePoints = true; // Points mode is for everyone
     if (!userInLeague) {
       rankingOption.classList.add('disabled');
       typeRanking.disabled = true;
@@ -491,6 +515,7 @@
     }
     
     typeFriendly.addEventListener('change', updateFormVisibility);
+    typePoints.addEventListener('change', updateFormVisibility);
     typeRanking.addEventListener('change', updateFormVisibility);
     
     // Initialize

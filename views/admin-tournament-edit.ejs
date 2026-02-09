@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Edytuj turniej - GSL</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <%- include('partials/header', { page: 'admin-tournaments' }) %>
+  <main>
+    <div class="container">
+      <div class="section">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px;">
+          <h2>Edytuj turniej</h2>
+          <a href="/admin/tournaments" class="btn btn-secondary">← Powrót</a>
+        </div>
+        
+        <form action="/admin/tournaments/<%= tournament.id %>/edit" method="POST" class="form">
+          <div class="form-group">
+            <label for="name">Nazwa turnieju *</label>
+            <input type="text" id="name" name="name" value="<%= tournament.name %>" required class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label for="description">Opis</label>
+            <textarea id="description" name="description" rows="4" class="form-control"><%= tournament.description || '' %></textarea>
+          </div>
+          
+          <div class="form-group">
+            <label for="tournament_type">Typ turnieju</label>
+            <select id="tournament_type" name="tournament_type" class="form-control">
+              <option value="single_elimination" <%= tournament.tournament_type === 'single_elimination' ? 'selected' : '' %>>Pojedyncza eliminacja</option>
+              <option value="double_elimination" <%= tournament.tournament_type === 'double_elimination' ? 'selected' : '' %>>Podwójna eliminacja</option>
+              <option value="round_robin" <%= tournament.tournament_type === 'round_robin' ? 'selected' : '' %>>Rywalizacja krążowa</option>
+            </select>
+          </div>
+          
+          <div class="form-row">
+            <div class="form-group">
+              <label for="start_date">Data rozpoczęcia</label>
+              <input type="date" id="start_date" name="start_date" value="<%= tournament.start_date ? tournament.start_date.split('T')[0] : '' %>" class="form-control">
+            </div>
+            
+            <div class="form-group">
+              <label for="end_date">Data zakończenia</label>
+              <input type="date" id="end_date" name="end_date" value="<%= tournament.end_date ? tournament.end_date.split('T')[0] : '' %>" class="form-control">
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="registration_deadline">Deadline rejestracji</label>
+            <input type="date" id="registration_deadline" name="registration_deadline" value="<%= tournament.registration_deadline ? tournament.registration_deadline.split('T')[0] : '' %>" class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label for="max_participants">Maksymalna liczba uczestników</label>
+            <input type="number" id="max_participants" name="max_participants" value="<%= tournament.max_participants || '' %>" min="2" class="form-control">
+          </div>
+          
+          <div class="form-group">
+            <label for="is_active">Aktywny</label>
+            <input type="checkbox" id="is_active" name="is_active" <%= tournament.is_active ? 'checked' : '' %>>
+          </div>
+          
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Zapisz zmiany</button>
+            <button type="button" class="btn btn-danger" onclick="document.getElementById('deleteForm').submit()">Usuń turniej</button>
+          </div>
+        </form>
+        
+        <form id="deleteForm" action="/admin/tournaments/<%= tournament.id %>/delete" method="POST" style="display: none;">
+        </form>
+      </div>
+    </div>
+  </main>
+  <%- include('partials/footer') %>
+  
+  <style>
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+    
+    .form-actions {
+      display: flex;
+      gap: 15px;
+      margin-top: 30px;
+    }
+    
+    .form-actions .btn {
+      flex: 1;
+    }
+    
+    @media (max-width: 768px) {
+      .form-row {
+        grid-template-columns: 1fr;
+      }
+      
+      .form-actions {
+        flex-direction: column;
+      }
+    }
+  </style>
+</body>
+</html>

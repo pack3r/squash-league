@@ -3,22 +3,115 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wszystkie mecze - GSL Admin</title>
+  <title>Mecze i rozgrywki - GSL Admin</title>
   <link rel="stylesheet" href="/styles.css">
+  <style>
+    .btn-danger {
+      background: #dc3545 !important;
+      color: #fff !important;
+      border: none !important;
+    }
+    .btn-danger:hover {
+      background: #c82333 !important;
+    }
+    
+    .filter-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      padding: 15px;
+      background: #f8f9fa;
+      border-radius: 10px;
+    }
+    
+    .filter-tab {
+      padding: 10px 20px;
+      border: 2px solid #e0e0e0;
+      border-radius: 8px;
+      background: #fff;
+      color: #666;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-decoration: none;
+    }
+    
+    .filter-tab:hover {
+      border-color: #f4e917;
+    }
+    
+    .filter-tab.active {
+      background: #f4e917;
+      border-color: #1a1a1a;
+      color: #1a1a1a;
+    }
+    
+    .section-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin: 20px 0 15px 0;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #f4e917;
+    }
+    
+    .match-type-badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    
+    .match-type-badge.ranked {
+      background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+      color: #1a1a1a;
+    }
+    
+    .match-type-badge.regular {
+      background: #6f42c1;
+      color: #fff;
+    }
+    
+    .match-type-badge.friendly {
+      background: #28a745;
+      color: #fff;
+    }
+    
+    .participant-count {
+      font-size: 12px;
+      color: #888;
+      margin-top: 5px;
+    }
+    
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    
+    table th, table td {
+      padding: 12px 15px;
+      text-align: left;
+      border-bottom: 1px solid #eee;
+    }
+    
+    table th {
+      background: #f8f9fa;
+      font-weight: 600;
+      color: #666;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    
+    table tbody tr:hover {
+      background: #fafafa;
+    }
+  </style>
 </head>
 <body>
-  <nav class="top-nav">
-    <div class="container">
-      <a href="/" class="logo">GSL <span>Squash Liga</span></a>
-       <ul>
-        <li><a href="/">Strona główna</a></li>
-        <li><a href="/ranking">Ranking</a></li>
-        <li><a href="/dashboard">Dashboard</a></li>
-        <li><a href="/admin/matches" style="color: #667eea; font-weight: 400;">Mecze</a></li>
-        <li><a href="/logout">Wyloguj</a></li>
-      </ul>
-    </div>
-  </nav>
+  <%- include('partials/header', { page: 'admin-matches' }) %>
 
   <div class="dashboard-container">
     <aside class="sidebar">
@@ -28,56 +121,163 @@
     <main class="dashboard-main">
       <div class="dashboard-section">
         <div class="section-header">
-          <h2>Wszystkie mecze</h2>
+          <h2>Mecze i rozgrywki</h2>
+          <button id="deleteSelectedBtn" class="button btn-danger" style="display: none;" onclick="deleteSelected()">Usuń zaznaczone</button>
         </div>
         
-        <% if (matches && matches.length > 0) { %>
-          <table>
-            <thead>
-               <tr>
-                <th>Gracz 1</th>
-                <th>Gracz 2</th>
-                <th>Liga</th>
-                <th>Status</th>
-                <th>Wynik</th>
-                <th>Data</th>
-                <th>Akcje</th>
-              </tr>
-            </thead>
-            <tbody>
-              <% matches.forEach(m => { %>
+        <!-- Filtry -->
+        <div class="filter-tabs">
+          <% const currentFilter = typeof filter !== 'undefined' ? filter : 'all'; %>
+          <a href="/admin/matches?filter=all" class="filter-tab <%= currentFilter === 'all' ? 'active' : '' %>">
+            Wszystkie (<%= (matches?.length || 0) + (rankedMatches?.length || 0) %>)
+          </a>
+          <a href="/admin/matches?filter=regular" class="filter-tab <%= currentFilter === 'regular' ? 'active' : '' %>">
+            Mecze ligowe (<%= matches?.length || 0 %>)
+          </a>
+          <a href="/admin/matches?filter=ranked" class="filter-tab <%= currentFilter === 'ranked' ? 'active' : '' %>">
+            Rozgrywki punktowe (<%= rankedMatches?.length || 0 %>)
+          </a>
+        </div>
+        
+        <!-- Rozgrywki punktowe -->
+        <% if ((currentFilter === 'all' || currentFilter === 'ranked') && typeof rankedMatches !== 'undefined' && rankedMatches && rankedMatches.length > 0) { %>
+          <h3 class="section-title">⭐ Rozgrywki punktowe</h3>
+          <form id="rankedDeleteForm" action="/admin/matches/delete-multiple" method="POST">
+            <table>
+              <thead>
                 <tr>
-                  <td>
-                    <%= m.p1_nickname || m.p1_name + ' ' + m.p1_surname %>
-                  </td>
-                   <td>
-                    <%= m.p2_nickname ? m.p2_nickname : (m.p2_name ? m.p2_name + ' ' + m.p2_surname : 'Oczekuje...') %>
-                  </td>
-                  <td><%= m.league_name || '-' %></td>
-                  <td>
-                    <span class="match-status status-<%= m.status %>"><%= m.status %></span>
-                  </td>
-                  <td>
-                    <% if (m.player1_sets !== null) { %>
-                      <%= m.player1_sets %>:<%= m.player2_sets %>
-                    <% } else { %>
-                      -
-                    <% } %>
-                  </td>
-                  <td><%= new Date(m.created_at).toLocaleDateString('pl-PL') %></td>
-                  <td>
-                    <a href="/matches/<%= m.id %>" class="button btn-small" title="Podgląd">👁</a>
-                    <a href="/admin/matches/<%= m.id %>/edit" class="button btn-small" style="background: #667eea;" title="Edytuj">✏️</a>
-                  </td>
+                  <th><input type="checkbox" id="selectAllRanked" onchange="toggleSelectAll('ranked')"></th>
+                  <th>Twórca</th>
+                  <th>Uczestnicy</th>
+                  <th>Status</th>
+                  <th>Data</th>
+                  <th>Akcje</th>
                 </tr>
-              <% }) %>
-            </tbody>
-          </table>
-        <% } else { %>
+              </thead>
+              <tbody>
+                <% rankedMatches.forEach(m => { %>
+                  <tr>
+                    <td><input type="checkbox" name="matchIds" value="ranked_<%= m.id %>" class="match-checkbox-ranked" onchange="updateDeleteButton()"></td>
+                    <td>
+                      <%= m.creator_nickname || m.creator_name + ' ' + m.creator_surname %>
+                      <span class="match-type-badge ranked">Punktowa</span>
+                    </td>
+                    <td>
+                      <%= m.p1_nickname %> vs <%= m.p2_nickname %>
+                      <div class="participant-count"><%= m.participant_count %> / <%= m.max_players %> uczestników</div>
+                    </td>
+                    <td>
+                      <span class="match-status status-<%= m.status %>"><%= m.status %></span>
+                    </td>
+                    <td><%= new Date(m.created_at).toLocaleDateString('pl-PL') %></td>
+                    <td>
+                      <a href="/ranked-matches/<%= m.id %>" class="button btn-small" title="Podgląd">👁</a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </form>
+        <% } %>
+        
+        <!-- Mecze regularne -->
+        <% if ((filter === 'all' || filter === 'regular') && matches && matches.length > 0) { %>
+          <h3 class="section-title">🏆 Mecze ligowe</h3>
+          <form id="regularDeleteForm" action="/admin/matches/delete-multiple" method="POST">
+            <table>
+              <thead>
+                <tr>
+                  <th><input type="checkbox" id="selectAllRegular" onchange="toggleSelectAll('regular')"></th>
+                  <th>Gracz 1</th>
+                  <th>Gracz 2</th>
+                  <th>Liga</th>
+                  <th>Typ</th>
+                  <th>Status</th>
+                  <th>Wynik</th>
+                  <th>Data</th>
+                  <th>Akcje</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% matches.forEach(m => { %>
+                  <tr>
+                    <td><input type="checkbox" name="matchIds" value="<%= m.id %>" class="match-checkbox-regular" onchange="updateDeleteButton()"></td>
+                    <td>
+                      <%= m.p1_nickname || m.p1_name + ' ' + m.p1_surname %>
+                    </td>
+                    <td>
+                      <%= m.p2_nickname ? m.p2_nickname : (m.p2_name ? m.p2_name + ' ' + m.p2_surname : 'Oczekuje...') %>
+                    </td>
+                    <td><%= m.league_name || '-' %></td>
+                    <td>
+                      <span class="match-type-badge <%= m.is_ranking ? 'regular' : 'friendly' %>">
+                        <%= m.is_ranking ? 'Rankingowa' : 'Towarzyska' %>
+                      </span>
+                    </td>
+                    <td>
+                      <span class="match-status status-<%= m.status %>"><%= m.status %></span>
+                    </td>
+                    <td>
+                      <% if (m.player1_sets !== null) { %>
+                        <%= m.player1_sets %>:<%= m.player2_sets %>
+                      <% } else { %>
+                        -
+                      <% } %>
+                    </td>
+                    <td><%= new Date(m.created_at).toLocaleDateString('pl-PL') %></td>
+                    <td>
+                      <a href="/matches/<%= m.id %>" class="button btn-small" title="Podgląd">👁</a>
+                      <a href="/admin/matches/<%= m.id %>/edit" class="button btn-small" style="background: #667eea;" title="Edytuj">✏️</a>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </form>
+        <% } %>
+        
+        <!-- Pusty stan -->
+        <% if ((filter === 'all' && ((!matches || matches.length === 0) && (!rankedMatches || rankedMatches.length === 0))) || 
+               (filter === 'regular' && (!matches || matches.length === 0)) ||
+               (filter === 'ranked' && (!rankedMatches || rankedMatches.length === 0))) { %>
           <div class="empty-state">
-            <p>Brak meczów w bazie danych.</p>
+            <p>Brak elementów do wyświetlenia.</p>
           </div>
         <% } %>
+        
+        <script>
+          function toggleSelectAll(type) {
+            const checkbox = document.getElementById('selectAll' + type.charAt(0).toUpperCase() + type.slice(1));
+            const checkboxes = document.querySelectorAll('.match-checkbox-' + type);
+            checkboxes.forEach(cb => cb.checked = checkbox.checked);
+            updateDeleteButton();
+          }
+          
+          function updateDeleteButton() {
+            const checkedRanked = document.querySelectorAll('.match-checkbox-ranked:checked');
+            const checkedRegular = document.querySelectorAll('.match-checkbox-regular:checked');
+            const totalChecked = (checkedRanked.length || 0) + (checkedRegular.length || 0);
+            const deleteBtn = document.getElementById('deleteSelectedBtn');
+            deleteBtn.style.display = totalChecked > 0 ? 'block' : 'none';
+          }
+          
+          function deleteSelected() {
+            const checkedRanked = document.querySelectorAll('.match-checkbox-ranked:checked');
+            const checkedRegular = document.querySelectorAll('.match-checkbox-regular:checked');
+            
+            if (checkedRanked.length === 0 && checkedRegular.length === 0) {
+              alert('Nie zaznaczono żadnych elementów');
+              return;
+            }
+            
+            if (confirm(`Czy na pewno chcesz usunąć ${checkedRanked.length + checkedRegular.length} zaznaczonych elementów?`)) {
+              // Zaznacz wszystkie formularze
+              document.querySelectorAll('input[name="matchIds"]:checked').forEach(cb => {
+                cb.form.submit();
+              });
+            }
+          }
+        </script>
       </div>
     </main>
   </div>
